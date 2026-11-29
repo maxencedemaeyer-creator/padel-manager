@@ -182,8 +182,8 @@ function NoNemesisCard() {
 // modifier cette préférence.
 function PreferenceRow({ emoji, label, value, onEdit }) {
   return (
-    <div className="flex items-center gap-2.5 p-3 rounded-xl border border-[var(--color-border)]">
-      <span className="w-9 h-9 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-base shrink-0">
+    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[var(--color-border)]">
+      <span className="w-7 h-7 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-sm shrink-0">
         {emoji}
       </span>
       <div className="min-w-0 flex-1">
@@ -972,8 +972,8 @@ export function StatsView() {
             désormais depuis le bouton Paramètres (engrenage) en haut de
             l'écran, avec le code PIN. */}
         <h3 className="pm-display font-bold text-lg text-white mb-3">Préférences du joueur</h3>
-        <Card className="p-4 mb-6">
-          <div className="grid grid-cols-2 gap-2.5">
+        <Card className="p-3 mb-6">
+          <div className="grid grid-cols-2 gap-2">
             {preferences.map((p) => (
               <PreferenceRow key={p.label} emoji={p.emoji} label={p.label} value={p.value} />
             ))}
