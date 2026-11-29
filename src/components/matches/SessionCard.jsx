@@ -18,6 +18,8 @@ import { canEditExistingScore } from "../../lib/permissions";
 import Icon from "../icons/Icon";
 import { Card, Badge, Modal } from "../ui";
 import { CourtPanel } from "./CourtPanel";
+import FestiveDecor from "./FestiveDecor";
+import { getFestiveTheme } from "../../lib/festiveThemes";
 import { EditMatchDateTimeModal, CourtSettingsMenu, DeleteMatchConfirmModal } from "./MatchSettingsModals";
 import { EndMatchModal } from "./EndMatchModal";
 import { RoundModal, deleteRoundAndRanking } from "./RoundModal";
@@ -389,8 +391,12 @@ export function SessionCard({ sessionMatches, now }) {
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer.id]
   );
   const answeredClass = useAnsweredCardClass(sessionMatches);
+  // Décor festif automatique (Noël, Nouvel an) selon la date du match : dans la
+  // carte, sans changer sa taille ni les couleurs de réponse.
+  const festive = getFestiveTheme(first.date);
   return (
-    <Card className={cn("p-4 pm-rise", answeredClass)}>
+    <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
+      {festive && <FestiveDecor theme={festive} seed={first.date} />}
       <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
           <p className="pm-display font-bold text-base">
@@ -459,8 +465,10 @@ function AvailabilityOnlyCard({ sessionMatches }) {
   const hasAnswered = Boolean(
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id]
   );
+  const festive = getFestiveTheme(first.date);
   return (
-    <Card className={cn("p-4 pm-rise", answeredClass)}>
+    <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
+      {festive && <FestiveDecor theme={festive} seed={first.date} />}
       <div className="flex items-center justify-between gap-2 mb-3">
         <p className="pm-display font-bold text-base">
           {formatDateFR(first.date)} · {formatTimeFR(first.time)}
