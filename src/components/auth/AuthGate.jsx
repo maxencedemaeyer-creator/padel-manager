@@ -2,7 +2,7 @@
 // Authentification — sélection joueur + clavier PIN tactile + création du
 // premier compte admin + le Provider racine (AuthGate).
 // ─────────────────────────────────────────────────────────────────────────
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { db, SESSION_KEY, SESSION_TOKEN_KEY } from "../../firebase";
 import { cn, isPlayerAdmin } from "../../lib/utils";
@@ -337,6 +337,26 @@ export function AuthGate({ children }) {
     setRestoring(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
+
+  // MODE TEST (prévisualisation uniquement, jamais sur le vrai site) : ouvre
+  // automatiquement une session, sans code PIN. Joueur choisi : "?as=Prénom"
+  // dans l'URL, sinon le joueur nommé "TEST", sinon un compte test, sinon le
+  // premier joueur. Aucun jeton serveur : les actions d'admin qui passent par
+  // l'API ne marcheront pas, ce qui est voulu (lecture seule).
+  const autoLoginDone = useRef(false);
+  useEffect(() => {
+    if (!__READ_ONLY__ || autoLoginDone.current) return;
+    if (loading || restoring || connectedPlayer || players.length === 0) return;
+    autoLoginDone.current = true;
+    const wanted = new URLSearchParams(window.location.search).get("as");
+    const norm = (v) => String(v || "").trim().toLowerCase();
+    const pick =
+      (wanted && players.find((p) => norm(p.name) === norm(wanted))) ||
+      players.find((p) => norm(p.name) === "test") ||
+      players.find((p) => p.isTest) ||
+      players[0];
+    if (pick) setConnectedPlayer(pick);
+  }, [loading, restoring, connectedPlayer, players]);
 
   // Garder le joueur connecté synchronisé avec les mises à jour temps réel —
   // et le déconnecter immédiatement si un admin vient de le supprimer.
