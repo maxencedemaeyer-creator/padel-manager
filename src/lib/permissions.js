@@ -58,7 +58,7 @@ export function getPermissions(player) {
 
     // ── Équipe / joueurs ───────────────────────────────────────────────
     seeTestAccounts: admin, // comptes test visibles (listes, présences)
-    seeCreditorBadge: admin, // badge « Créancier » dans l'Équipe
+    seeOccasionalBadge: admin, // pastille « Occasionnel » dans l'Équipe (la pastille « Créancier » n'y est plus affichée)
     seePlayerDetails: staff, // bouton « i » (main, côté, classement, fédération)
     editPlayers: staff, // ouvrir la fiche d'un joueur (le coach : infos de jeu seulement)
     editPlayerIdentity: admin, // fiche : nom, email, avatar, code PIN

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Une carte de la liste Équipe : avatar à gauche, puis 3 lignes (nom +
-// badges, stats, homme du match), et à droite le Niveau 🎾, puis le
+// Une carte de la liste Équipe : avatar à gauche, puis 2 ou 3 lignes (nom +
+// badges, stats, homme du match éventuel), et à droite le Niveau 🎾, puis le
 // bouton "i" (admin : main, côté, classement officiel), puis le bouton
 // modifier (admin). Plus de bouton historique de niveau (29/11/2026).
 // Vocabulaire (21/09/2026) : "Niveau" = le nombre calculé de 1 à 10 (pastille
@@ -8,14 +8,11 @@
 // Le solde d'un créancier ne s'affiche plus ici — il vit uniquement dans
 // l'onglet "Ma comptabilité" / "Administration".
 //
-// Refonte mobile du 19/09/2026 : l'ancienne grille CSS à colonnes fixes
-// (grid-cols-[36px_1fr_44px_24px_24px_auto]) se déstructurait sur petit
-// écran (colonnes qui se chevauchent, en-têtes désalignés). Remplacée par
-// une mise en page en 3 lignes pour le bloc nom/stats + un bloc 2x2 à droite
-// pour main/côté/niveau/historique — toutes les cartes gardent la même
-// hauteur (la ligne "homme du match" est toujours rendue, avec un espace
-// insécable quand il n'y a rien à afficher). Les pastilles main/côté sont
-// désormais cliquables et ouvrent une pop-up d'explication.
+// (29/11/2026) Hauteur : seulement 2 variantes — 2 lignes (nom + pastilles,
+// stats) ou 3 lignes (+ "homme du match", rendue seulement s'il y en a).
+// Les pastilles de rôle (Admin, Coach, et Test / Occasionnel pour l'admin)
+// restent sur la ligne du nom ; « Créancier » n'est plus affiché ici. Niveau,
+// bouton "i" et bouton modifier sont centrés verticalement à droite.
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
 import { isPlayerAdmin, normalizeSide, formatDateFR } from "../../lib/utils";
@@ -349,44 +346,44 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
   const smallBtnClass =
     "h-7 flex-1 rounded-md bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-dim)] flex items-center justify-center active:scale-95 transition-transform hover:text-[var(--color-lime)] hover:border-[var(--color-lime)]/50";
 
+  // Pastilles de rôle : petites, sans retour à la ligne, à côté du nom.
+  const roleBadgeClass = "shrink-0 whitespace-nowrap !px-1 !py-0 !text-[8px] !leading-[14px]";
+
   return (
     <>
       <Card className="p-3">
         <div className="flex items-center gap-3">
-          <PlayerAvatar player={player} size={36} className="self-start mt-0.5" />
+          <PlayerAvatar player={player} size={36} />
 
           <div className="flex-1 min-w-0 flex flex-col gap-1">
-            {/* Ligne 1 : nom, créancier, puis les autres badges éventuels
-                (le Niveau 🎾 est désormais dans le bloc de droite). */}
-            <div className="flex items-center gap-1 flex-wrap">
-              <span className="font-semibold text-sm truncate">{player.name}</span>
-              {player.isCreditor && perms.seeCreditorBadge && (
-                <Badge tone="blue" className="!px-1.5 !py-0.5 !text-[9px]">
-                  Créancier
-                </Badge>
-              )}
+            {/* Ligne 1 : nom + pastilles, toujours sur UNE ligne (le nom se
+                tronque si besoin, les pastilles gardent leur taille).
+                La pastille « Créancier » n'est plus affichée ici pour
+                personne ; « Occasionnel » et « Test » : admin seulement. */}
+            <div className="flex items-center gap-1 min-w-0 flex-nowrap">
+              <span className="font-semibold text-sm truncate min-w-0">{player.name}</span>
               {isPlayerAdmin(player) && (
-                <Badge tone="lime" className="!px-1.5 !py-0.5 !text-[9px]">
+                <Badge tone="lime" className={roleBadgeClass}>
                   Admin
                 </Badge>
               )}
               {player.isCoach === true && (
-                <Badge tone="paid" className="!px-1.5 !py-0.5 !text-[9px]">
+                <Badge tone="paid" className={roleBadgeClass}>
                   Coach
                 </Badge>
               )}
               {player.isTest && perms.seeTestAccounts && (
-                <Badge tone="danger" className="!px-1.5 !py-0.5 !text-[9px]">
+                <Badge tone="danger" className={roleBadgeClass}>
                   Test
                 </Badge>
               )}
-              {player.isOccasional && (
-                <Badge tone="unpaid" className="!px-1.5 !py-0.5 !text-[9px]">
+              {player.isOccasional && perms.seeOccasionalBadge && (
+                <Badge tone="unpaid" className={roleBadgeClass}>
                   Occasionnel
                 </Badge>
               )}
               {player.federation && player.federation !== "Aucune" && (
-                <span className="text-[10px] text-[var(--color-text-faint)]">
+                <span className="text-[10px] text-[var(--color-text-faint)] shrink-0">
                   {player.federation}
                 </span>
               )}
@@ -395,12 +392,14 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
             {/* Ligne 2 : statistiques (matchs, V/N/D, % de victoires). */}
             <p className="text-[11px] text-[var(--color-text-faint)] truncate">{statsLine}</p>
 
-            {/* Ligne 3 : "homme du match" — toujours rendue (hauteur fixe,
-                espace insécable si vide) pour que l'absence de mention ne
-                réduise jamais la carte par rapport aux autres. */}
-            <p className="text-[10px] font-semibold text-amber-600 truncate h-[14px] leading-[14px]">
-              {mvpLine || " "}
-            </p>
+            {/* Ligne 3 (facultative) : "homme du match". Rendue seulement s'il
+                y en a : la carte fait donc 2 hauteurs possibles (2 ou 3
+                lignes), jamais d'espace vide. */}
+            {mvpLine && (
+              <p className="text-[10px] font-semibold text-amber-600 truncate leading-[14px]">
+                {mvpLine}
+              </p>
+            )}
           </div>
 
           {/* Bloc de droite : pastille Niveau 🎾, puis pastille "i" (infos,
