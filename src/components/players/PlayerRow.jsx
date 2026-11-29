@@ -24,6 +24,7 @@ import Icon from "../icons/Icon";
 import { Card, Badge, Modal } from "../ui";
 import { EditPlayerModal } from "./EditPlayerModal";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { FederationLogos } from "./FederationLogo";
 
 // Modale "Historique de niveau — [nom]" (anciennement "Historique de ranking",
 // renommé le 21/09/2026). Refonte d'affichage du 04/10/2026 : regroupée par
@@ -353,7 +354,16 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
     <>
       <Card className="p-3">
         <div className="flex items-center gap-3">
-          <PlayerAvatar player={player} size={36} />
+          {/* Logo(s) de fédération minuscules en haut à droite de l'avatar,
+              visibles par tous (seulement si la fédération est renseignée). */}
+          <div className="relative shrink-0">
+            <PlayerAvatar player={player} size={36} />
+            <FederationLogos
+              federation={player.federation}
+              size={13}
+              className="absolute -top-1 -right-1.5 flex-col !items-end bg-white/90 rounded-[4px] p-px shadow-sm"
+            />
+          </div>
 
           <div className="flex-1 min-w-0 flex flex-col gap-1">
             {/* Ligne 1 : nom + pastilles, toujours sur UNE ligne (le nom se
@@ -381,11 +391,6 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
                 <Badge tone="unpaid" className={roleBadgeClass}>
                   Occasionnel
                 </Badge>
-              )}
-              {player.federation && player.federation !== "Aucune" && (
-                <span className="text-[10px] text-[var(--color-text-faint)] shrink-0">
-                  {player.federation}
-                </span>
               )}
             </div>
 
