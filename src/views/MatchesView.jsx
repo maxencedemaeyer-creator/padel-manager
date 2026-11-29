@@ -193,7 +193,7 @@ export function MatchesView() {
           <h3 className="font-semibold text-sm text-white">
             Prochains matchs
           </h3>
-          <div className="flex bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full p-1">
+          <div className="flex bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full p-0.5">
             {[
               ["upcoming", "À venir"],
               ["done", "Terminés"],
@@ -202,7 +202,7 @@ export function MatchesView() {
                 key={id}
                 onClick={() => handleFilterChange(id)}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
+                  "px-2 py-0.5 rounded-full text-[10px] font-semibold transition-all",
                   filter === id
                     ? "bg-sky-200 text-sky-900"
                     : "text-[var(--color-text-dim)]"
