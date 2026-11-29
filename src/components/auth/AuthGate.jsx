@@ -340,7 +340,7 @@ export function AuthGate({ children }) {
 
   // MODE TEST (prévisualisation uniquement, jamais sur le vrai site) : ouvre
   // automatiquement une session, sans code PIN. Joueur choisi : "?as=Prénom"
-  // dans l'URL, sinon le joueur nommé "TEST", sinon un compte test, sinon le
+  // dans l'URL, sinon "Maxence", sinon le joueur nommé "TEST", sinon un compte test, sinon le
   // premier joueur. Aucun jeton serveur : les actions d'admin qui passent par
   // l'API ne marcheront pas, ce qui est voulu (lecture seule).
   const autoLoginDone = useRef(false);
@@ -352,6 +352,7 @@ export function AuthGate({ children }) {
     const norm = (v) => String(v || "").trim().toLowerCase();
     const pick =
       (wanted && players.find((p) => norm(p.name) === norm(wanted))) ||
+      players.find((p) => norm(p.name).startsWith("maxence")) ||
       players.find((p) => norm(p.name) === "test") ||
       players.find((p) => p.isTest) ||
       players[0];
