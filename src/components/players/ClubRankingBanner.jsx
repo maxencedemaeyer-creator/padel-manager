@@ -11,9 +11,9 @@ import { getFirstName } from "../../lib/utils";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 const PODIUM_STYLE = {
-  1: { medal: "🥇", height: "h-16", bar: "bg-amber-300/30 border-amber-300/50", avatar: 48 },
-  2: { medal: "🥈", height: "h-11", bar: "bg-slate-300/25 border-slate-300/40", avatar: 40 },
-  3: { medal: "🥉", height: "h-8", bar: "bg-orange-400/25 border-orange-300/40", avatar: 40 },
+  1: { medal: "🥇", height: "h-16", bar: "bg-amber-300/60 border-amber-400", avatar: 48 },
+  2: { medal: "🥈", height: "h-11", bar: "bg-slate-300/60 border-slate-400", avatar: 40 },
+  3: { medal: "🥉", height: "h-8", bar: "bg-orange-300/60 border-orange-400", avatar: 40 },
 };
 
 function record(stats) {
@@ -29,8 +29,8 @@ function PodiumSlot({ rank, entry }) {
       <span className="mt-1 w-full text-center text-sm font-semibold truncate">
         {getFirstName(entry.player.name)}
       </span>
-      <span className="pm-mono text-xs font-bold text-white/90">{entry.stats.winRate}%</span>
-      <span className="text-[10px] text-white/60 mb-1">{record(entry.stats)}</span>
+      <span className="pm-mono text-xs font-bold text-[var(--color-text)]">{entry.stats.winRate}%</span>
+      <span className="text-[10px] text-[var(--color-text-dim)] mb-1">{record(entry.stats)}</span>
       <div className={`w-full rounded-t-lg border-t border-x ${s.height} ${s.bar}`} />
     </div>
   );
@@ -64,9 +64,9 @@ export function ClubRankingBanner({ players, matches }) {
   const canExpand = ranked.length > 5;
 
   return (
-    <div className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-white shadow-sm p-4 mb-5">
-      <p className="text-sm font-semibold text-white/90 mb-3">
-        🏆 Top 5 du club <span className="font-normal text-white/60">(% de victoires)</span>
+    <div className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] shadow-sm p-4 mb-5">
+      <p className="text-sm font-semibold text-[var(--color-text)] mb-3">
+        🏆 Top 5 du club <span className="font-normal text-[var(--color-text-dim)]">(% de victoires)</span>
       </p>
 
       <div className="flex items-end gap-2">
@@ -80,16 +80,16 @@ export function ClubRankingBanner({ players, matches }) {
           {rest.map((r, idx) => (
             <div
               key={r.player.id}
-              className="flex items-center gap-3 bg-white/5 rounded-xl px-3 py-1.5"
+              className="flex items-center gap-3 bg-[var(--color-surface-2)] rounded-xl px-3 py-1.5"
             >
-              <span className="w-4 text-center text-sm font-bold text-white/60 shrink-0">
+              <span className="w-4 text-center text-sm font-bold text-[var(--color-text-faint)] shrink-0">
                 {idx + 4}
               </span>
               <PlayerAvatar player={r.player} size={28} />
               <span className="flex-1 min-w-0 text-sm font-semibold truncate">
                 {getFirstName(r.player.name)}
               </span>
-              <span className="text-xs text-white/60 shrink-0">{record(r.stats)}</span>
+              <span className="text-xs text-[var(--color-text-dim)] shrink-0">{record(r.stats)}</span>
               <span className="pm-mono font-bold text-sm shrink-0 w-11 text-right">
                 {r.stats.winRate}%
               </span>
@@ -103,7 +103,7 @@ export function ClubRankingBanner({ players, matches }) {
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="mt-3 w-full text-xs font-semibold text-sky-200 hover:text-white py-1.5 rounded-full bg-white/5 hover:bg-white/10 active:scale-[0.98] transition-all"
+          className="mt-3 w-full text-xs font-semibold text-sky-700 hover:text-sky-900 py-1.5 rounded-full bg-[var(--color-surface-2)] hover:bg-sky-100 active:scale-[0.98] transition-all"
         >
           {expanded ? "Replier ▲" : "Voir le top 10 ▼"}
         </button>
