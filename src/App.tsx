@@ -19,6 +19,7 @@ import { LevelHistoryIntro } from "./components/players/LevelHistoryIntro";
 import { CoachIntro } from "./components/players/CoachIntro";
 import { InstallAndNews } from "./components/players/InstallAndNews";
 import Icon from "./components/icons/Icon";
+import { checkForUpdate } from "./lib/autoUpdate.js";
 // "Matchs" est importé normalement (pas en chargement à la demande) — voir
 // le commentaire détaillé plus bas, juste avant les 5 autres onglets qui
 // restent, eux, chargés à la demande.
@@ -200,6 +201,9 @@ function MainApp() {
   // rafraîchissement de la page y revienne — voir VIEW_STORAGE_KEY plus haut.
   const changeView = (id) => {
     setView(id);
+    // Une nouvelle version a-t-elle été mise en ligne ? Si oui, la page se
+    // recharge toute seule (voir lib/autoUpdate.js, max 1 vérif/minute).
+    checkForUpdate();
     try {
       sessionStorage.setItem(VIEW_STORAGE_KEY, id);
     } catch {
