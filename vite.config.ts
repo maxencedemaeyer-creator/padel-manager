@@ -3,9 +3,38 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+// MODE LECTURE SEULE (branche "test") : actif sur toute prévisualisation Vercel
+// (VERCEL_ENV === 'preview') ou si READ_ONLY=true au build. Jamais sur la
+// production (VERCEL_ENV === 'production') : le vrai site n'est pas affecté.
+const READ_ONLY =
+  process.env.VERCEL_ENV === 'preview' || process.env.READ_ONLY === 'true';
+
+// En mode lecture seule, remplace "firebase/firestore" par une version dont
+// les fonctions d'écriture ne font rien (voir src/lib/readOnlyFirestore.js).
+// Le fichier de remplacement importe lui-même le vrai module : on ne
+// redirige donc pas les imports venant de ce fichier.
+const readOnlyFirestorePlugin = () => ({
+  name: 'read-only-firestore',
+  enforce: 'pre' as const,
+  resolveId(source: string, importer?: string) {
+    if (
+      READ_ONLY &&
+      source === 'firebase/firestore' &&
+      importer &&
+      !importer.includes('readOnlyFirestore')
+    ) {
+      return path.resolve(__dirname, 'src/lib/readOnlyFirestore.js');
+    }
+    return null;
+  },
+});
+
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [readOnlyFirestorePlugin(), react(), tailwindcss()],
+    define: {
+      __READ_ONLY__: JSON.stringify(READ_ONLY),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

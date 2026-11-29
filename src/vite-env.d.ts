@@ -14,3 +14,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+// Mode lecture seule des prévisualisations (voir vite.config.ts).
+declare const __READ_ONLY__: boolean;

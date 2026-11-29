@@ -68,6 +68,9 @@ async function resizeImageFile(file) {
 // d'accumuler des fichiers orphelins) et retourne l'URL de téléchargement à
 // enregistrer sur la fiche joueur (champ avatarPhotoUrl).
 export async function uploadAvatarPhoto(playerId, file) {
+  if (__READ_ONLY__) {
+    throw new Error("Mode test : aucune photo n'est enregistrée.");
+  }
   const [blob, { ref, uploadBytes, getDownloadURL, storage }] = await Promise.all([
     resizeImageFile(file),
     getStorageModule(),
@@ -82,6 +85,7 @@ export async function uploadAvatarPhoto(playerId, file) {
 // retirer le champ avatarPhotoUrl de la fiche joueur, ce que l'appelant fait
 // séparément juste après.
 export async function deleteAvatarPhoto(playerId) {
+  if (__READ_ONLY__) return;
   try {
     const { ref, deleteObject, storage } = await getStorageModule();
     await deleteObject(ref(storage, `avatars/${playerId}.jpg`));
