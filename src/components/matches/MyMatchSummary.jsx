@@ -21,6 +21,7 @@ import { findRecentMvpWin } from "../../lib/mvp";
 import { useAppData } from "../../context/AppContext";
 import Icon from "../icons/Icon";
 import { AdminAlertsBell } from "../layout/Header";
+import { useRespondToSession, ReserveNoticeModal } from "./Availability";
 
 // Mêmes valeurs que dans MatchesView pour repérer "les 2 prochains matchs"
 // exactement comme la liste "Prochains matchs" affichée juste en dessous
@@ -151,13 +152,37 @@ export function MyMatchSummary({ now }) {
   // une session reçoit lui aussi les boutons de réponse — le rappel s'affiche
   // donc pour cette session tant qu'il n'a pas répondu, même hors fenêtre de
   // convocation (voir getInvitedPlayerIds dans lib/convocation.js).
-  const needsPresenceReminder = nextSessions.some((session) => {
+  const sessionNeedsAnswer = (session) => {
     const availability = getSessionAvailability(session);
     if (availability[connectedPlayer.id] !== undefined) return false;
     if (getInvitedPlayerIds(session).has(connectedPlayer.id)) return true;
     if (connectedPlayer.isOccasional) return false;
     return isConvocationOpen(session, now, presenceWindowDays);
-  });
+  };
+  const needsPresenceReminder = nextSessions.some(sessionNeedsAnswer);
+
+  // Deux niveaux de rappel (29/11/2026) :
+  // - GRAND bandeau d'alerte : le joueur n'a pas répondu à la PROCHAINE séance
+  //   (avec 3 boutons de réponse directement dedans) ;
+  // - petit rappel discret (bandeau ambre d'origine) : il a répondu à la
+  //   prochaine séance mais pas à la suivante.
+  // Pas d'alerte pour une séance déjà commencée : les boutons y sont verrouillés
+  // pour un joueur ordinaire (voir isPostMatchLocked dans Availability.jsx).
+  const nextSession = [...nextSessions].sort(
+    (a, b) => getMatchStart(a[0]) - getMatchStart(b[0])
+  )[0];
+  const urgentSession =
+    nextSession &&
+    sessionNeedsAnswer(nextSession) &&
+    (perms.editPastPresences || getMatchTiming(nextSession[0], now) === "upcoming")
+      ? nextSession
+      : null;
+  const showSoftReminder = needsPresenceReminder && !urgentSession;
+
+  // La réponse vit ici (et non dans le bandeau) pour que la fenêtre « Terrain
+  // complet » reste affichée même quand le bandeau disparaît après la réponse.
+  const { respond, saving, showReserveNotice, setShowReserveNotice } =
+    useRespondToSession(urgentSession);
 
   const myLastFinished = [...matches]
     .filter(
@@ -261,7 +286,59 @@ export function MyMatchSummary({ now }) {
       )}
 
       <div className="flex flex-col gap-1.5">
-        {needsPresenceReminder && (
+        {urgentSession && (
+          <div
+            role="alert"
+            className="pm-alert-glow rounded-2xl border-2 border-rose-100 bg-gradient-to-br from-rose-600 to-orange-500 px-4 pt-4 pb-3.5 mb-1"
+          >
+            <div className="flex items-center gap-3">
+              <span className="pm-alert-face text-[56px] leading-none drop-shadow-md" aria-hidden="true">
+                😡
+              </span>
+              <div className="min-w-0">
+                <p className="text-[19px] font-black uppercase leading-tight">
+                  Alerte !
+                  <br />
+                  Tu n'as pas répondu !
+                </p>
+                <p className="text-[13px] font-semibold mt-1 leading-snug">
+                  On compte sur toi pour les prochains matchs, dis-nous si tu seras là 🙂
+                </p>
+              </div>
+            </div>
+            <p className="mt-3 rounded-xl bg-black/25 px-3 py-2 text-[13px] font-bold">
+              📅 {formatDateFR(urgentSession[0].date)} · {formatTimeFR(urgentSession[0].time)}
+              {(() => {
+                const clubs = [
+                  ...new Set(urgentSession.map((m) => clubNameOnly(m.location)).filter(Boolean)),
+                ];
+                return clubs.length ? ` · ${clubs.join(" / ")}` : "";
+              })()}
+            </p>
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              {[
+                { status: "present", label: "✓ Présent", color: "text-emerald-700" },
+                { status: "absent", label: "✕ Absent", color: "text-rose-700" },
+                { status: "unknown", label: "? Je ne sais pas", color: "text-amber-700" },
+              ].map(({ status, label, color }) => (
+                <button
+                  key={status}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => respond(status)}
+                  className={
+                    "rounded-xl bg-white px-1 py-2.5 text-xs font-extrabold leading-tight active:scale-[0.97] transition-transform disabled:opacity-50 " +
+                    color
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {showSoftReminder && (
           <p className="text-sm bg-amber-400/20 border border-amber-300/30 rounded-xl px-2.5 py-1.5">
             ⏰ N'oubliez pas d'indiquer votre présence pour les prochains matchs !
           </p>
@@ -286,6 +363,8 @@ export function MyMatchSummary({ now }) {
           </p>
         )}
       </div>
+
+      {showReserveNotice && <ReserveNoticeModal onClose={() => setShowReserveNotice(false)} />}
 
       {owesMoney && (
         <p className="text-sm mt-2 pt-2 border-t border-white/20">
