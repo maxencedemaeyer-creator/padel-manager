@@ -17,6 +17,7 @@
 // et même après le match), avec possibilité de réinitialiser une réponse.
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { cn, formatDateFR, formatTimeFR, clubNameOnly, getFirstName } from "../../lib/utils";
 import { useNow, getMatchTiming } from "../../lib/matchLogic";
 import {
@@ -317,7 +318,13 @@ function ReserveNoticeModal({ onClose }) {
 // le joueur est aussi retiré de sa place sur le terrain s'il s'y était
 // auto-inscrit lui-même (jamais une place attribuée par un admin, toujours
 // conservée).
-export function AvailabilityButtons({ sessionMatches }) {
+//
+// `statusSlot` (optionnel, ajout du 29/11/2026) : élément DOM (en pratique un
+// emplacement dans l'en-tête de la carte, voir SessionCard). Si fourni, et que
+// le joueur a répondu, la pastille « ma réponse » (Présent / Absent / …) est
+// affichée À CET ENDROIT (via un portail React) au lieu de la rangée du bas.
+// Pur déplacement visuel : même composant, même état, même clic.
+export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
   const { players, connectedPlayer, perms, matches, presenceWindowDays, presenceLockHours } =
     useAppData();
   const now = useNow();
@@ -524,34 +531,42 @@ export function AvailabilityButtons({ sessionMatches }) {
 
   if (hasAnswered) {
     const myMeta = STATUS_META[myStatus];
+    const movePill = Boolean(statusSlot);
+    const pillSize = movePill
+      ? "px-3 py-1 rounded-full text-[10px] truncate max-w-[10rem]"
+      : "flex-1 px-3 py-2.5 text-xs";
+    const statusPill = isLocked ? (
+      <div
+        title={lockMessage}
+        className={cn(
+          "flex items-center justify-center font-extrabold uppercase tracking-wide cursor-default",
+          pillSize,
+          STATUS_SOLID_CLASS[myStatus]
+        )}
+      >
+        {myMeta?.label || myStatus}
+      </div>
+    ) : (
+      <button
+        type="button"
+        disabled={saving}
+        onClick={() => setShowChangeModal(true)}
+        className={cn(
+          "flex items-center justify-center font-extrabold uppercase tracking-wide active:scale-[0.98] transition-transform disabled:opacity-50",
+          pillSize,
+          STATUS_SOLID_CLASS[myStatus]
+        )}
+      >
+        {myMeta?.label || myStatus}
+      </button>
+    );
     return (
       <div>
+        {movePill && createPortal(statusPill, statusSlot)}
         <div className="flex items-stretch gap-2">
-          {isLocked ? (
-            <div
-              title={lockMessage}
-              className={cn(
-                "flex-1 flex items-center justify-center px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide cursor-default",
-                STATUS_SOLID_CLASS[myStatus]
-              )}
-            >
-              {myMeta?.label || myStatus}
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => setShowChangeModal(true)}
-              className={cn(
-                "flex-1 flex items-center justify-center px-3 py-2.5 text-xs font-extrabold uppercase tracking-wide active:scale-[0.98] transition-transform disabled:opacity-50",
-                STATUS_SOLID_CLASS[myStatus]
-              )}
-            >
-              {myMeta?.label || myStatus}
-            </button>
-          )}
+          {!movePill && statusPill}
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className={cn("flex items-center gap-1", movePill ? "flex-1 justify-end" : "shrink-0")}>
             <button
               type="button"
               onClick={() => setOpenList("present")}

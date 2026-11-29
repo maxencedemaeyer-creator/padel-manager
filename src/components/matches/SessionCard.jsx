@@ -16,7 +16,7 @@ import { getAvailabilityGroups } from "../../lib/availability";
 import { useAppData } from "../../context/AppContext";
 import { canEditExistingScore } from "../../lib/permissions";
 import Icon from "../icons/Icon";
-import { Card, Modal } from "../ui";
+import { Card, Badge, Modal } from "../ui";
 import { CourtPanel } from "./CourtPanel";
 import { EditMatchDateTimeModal, CourtSettingsMenu, DeleteMatchConfirmModal } from "./MatchSettingsModals";
 import { EndMatchModal } from "./EndMatchModal";
@@ -364,6 +364,14 @@ export function SessionCard({ sessionMatches, now }) {
     perms.manageSession &&
     (perms.editPastPresences || getMatchTiming(first, now) !== "finished");
   const showCourts = !canPrepare || prepExpanded;
+  // Une fois que le joueur a répondu, la pastille de sa réponse (Présent /
+  // Absent / …) remplace la pastille « N terrains » dans l'en-tête : elle est
+  // rendue par AvailabilityButtons (via un portail) dans cet emplacement.
+  const { players, connectedPlayer } = useAppData();
+  const [statusSlot, setStatusSlot] = useState(null);
+  const hasAnswered = Boolean(
+    getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer.id]
+  );
   return (
     <Card className="p-4 pm-rise">
       <div className={cn("flex items-baseline justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
@@ -378,6 +386,13 @@ export function SessionCard({ sessionMatches, now }) {
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {hasAnswered ? (
+            <span ref={setStatusSlot} className="flex items-center" />
+          ) : (
+            <Badge tone="neutral" className="!text-[10px] shrink-0">
+              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+            </Badge>
+          )}
           {canPrepare && (
             <button
               type="button"
@@ -408,7 +423,10 @@ export function SessionCard({ sessionMatches, now }) {
         <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] mb-1.5">
           Votre présence
         </p>
-        <AvailabilityButtons sessionMatches={sessionMatches} />
+        <AvailabilityButtons
+          sessionMatches={sessionMatches}
+          statusSlot={hasAnswered ? statusSlot : null}
+        />
       </div>
     </Card>
   );
