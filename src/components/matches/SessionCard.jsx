@@ -875,24 +875,20 @@ export function MatchResultBlock({
     <div
       className={cn(
         "rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 to-white",
-        folded ? "px-3 py-1.5" : compact ? "p-3" : "shadow-sm p-4"
+        folded ? "px-3 py-2" : compact ? "p-3" : "shadow-sm p-4"
       )}
     >
       <div className={cn("flex items-center gap-2", !folded && "mb-1")}>
-        <Icon.Trophy className={cn("text-amber-600 shrink-0", compact || folded ? "w-3.5 h-3.5" : "w-4 h-4")} />
+        <Icon.Trophy className={cn("text-amber-600 shrink-0", compact ? "w-3.5 h-3.5" : "w-4 h-4")} />
         <p
           className={cn(
             "font-bold uppercase tracking-wide text-amber-700 shrink-0",
-            compact || folded ? "text-[10px]" : "text-xs"
+            compact ? "text-[10px]" : "text-xs"
           )}
         >
           {label}
         </p>
-        {folded && (
-          <p className="text-xs font-semibold text-amber-900 truncate min-w-0">
-            {formatDateFR(first.date)}
-          </p>
-        )}
+
         {addRoundCourts.length > 0 && (
           <button
             type="button"
@@ -924,11 +920,9 @@ export function MatchResultBlock({
           </button>
         )}
       </div>
-      {!folded && (
-        <p className={cn("font-semibold text-amber-900 mb-1", compact ? "text-xs" : "text-sm")}>
-          {formatDateFR(first.date)}
-        </p>
-      )}
+      <p className={cn("font-semibold text-amber-900", compact ? "text-xs" : "text-sm", folded ? "leading-tight" : "mb-1")}>
+        {formatDateFR(first.date)}
+      </p>
       {showBody && (
       <div className="flex flex-col">
         {/* Ordre d'affichage : toutes les manches 1 (un résultat par terrain)
