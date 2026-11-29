@@ -566,64 +566,36 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
         <div className="flex items-stretch gap-2">
           {!movePill && statusPill}
 
-          <div className={cn("flex gap-1", movePill ? "flex-1 items-stretch justify-end" : "items-center shrink-0")}>
-            <button
-              type="button"
-              onClick={() => setOpenList("present")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 hover:bg-emerald-200 transition-colors", movePill && "flex-1 min-w-0")}
-            >
-              <span className="text-[11px] font-extrabold pm-mono leading-none">
-                {present.length}
-              </span>
-              <span
-                className={cn(
-                  "font-semibold tracking-wide mt-0.5",
-                  movePill
-                    ? "text-[8px] leading-tight text-center whitespace-nowrap"
-                    : "text-[7px] uppercase leading-none"
-                )}
+          {/* Compteurs : un seul bandeau blanc (et non 3 tuiles colorées) avec de
+              simples points de couleur, pour ne plus ressembler aux 3 boutons de
+              réponse d'avant réponse. La carte entière, elle, est teintée dans la
+              couleur de la réponse (voir useAnsweredCardClass dans SessionCard). */}
+          <div
+            className={cn(
+              "grid grid-cols-3 rounded-xl bg-white py-2 px-1",
+              movePill ? "flex-1 min-w-0" : "shrink-0"
+            )}
+          >
+            {[
+              { key: "present", n: present.length, label: "présents", dot: "bg-emerald-500" },
+              { key: "absent", n: absent.length, label: "absents", dot: "bg-rose-500" },
+              { key: "pending", n: pending.length, label: "en attente", dot: "bg-amber-500" },
+            ].map(({ key, n, label, dot }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setOpenList(key)}
+                className="min-w-0 px-2 text-center border-l first:border-l-0 border-slate-200 hover:bg-slate-50 rounded-md transition-colors"
               >
-                {movePill ? "Joueurs présents" : "Prés."}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpenList("absent")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 hover:bg-rose-200 transition-colors", movePill && "flex-1 min-w-0")}
-            >
-              <span className="text-[11px] font-extrabold pm-mono leading-none">
-                {absent.length}
-              </span>
-              <span
-                className={cn(
-                  "font-semibold tracking-wide mt-0.5",
-                  movePill
-                    ? "text-[8px] leading-tight text-center whitespace-nowrap"
-                    : "text-[7px] uppercase leading-none"
-                )}
-              >
-                {movePill ? "Joueurs absents" : "Abs."}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setOpenList("pending")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 hover:bg-amber-200 transition-colors", movePill && "flex-1 min-w-0")}
-            >
-              <span className="text-[11px] font-extrabold pm-mono leading-none">
-                {pending.length}
-              </span>
-              <span
-                className={cn(
-                  "font-semibold tracking-wide mt-0.5",
-                  movePill
-                    ? "text-[8px] leading-tight text-center whitespace-nowrap"
-                    : "text-[7px] uppercase leading-none"
-                )}
-              >
-                {movePill ? "Pas encore répondu" : "Att."}
-              </span>
-            </button>
+                <span className="inline-flex items-center gap-1.5 text-[15px] font-extrabold pm-mono leading-none text-[var(--color-text)]">
+                  <span className={cn("w-2 h-2 rounded-full", dot)} />
+                  {n}
+                </span>
+                <span className="block text-[10px] font-medium text-[var(--color-text-dim)] leading-tight mt-1 whitespace-nowrap">
+                  {label}
+                </span>
+              </button>
+            ))}
           </div>
         </div>
 
