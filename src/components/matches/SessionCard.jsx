@@ -16,7 +16,7 @@ import { getAvailabilityGroups } from "../../lib/availability";
 import { useAppData } from "../../context/AppContext";
 import { canEditExistingScore } from "../../lib/permissions";
 import Icon from "../icons/Icon";
-import { Card, Badge, Modal } from "../ui";
+import { Card, Modal } from "../ui";
 import { CourtPanel } from "./CourtPanel";
 import { EditMatchDateTimeModal, CourtSettingsMenu, DeleteMatchConfirmModal } from "./MatchSettingsModals";
 import { EndMatchModal } from "./EndMatchModal";
@@ -378,9 +378,6 @@ export function SessionCard({ sessionMatches, now }) {
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          <Badge tone="neutral" className="!text-[10px] shrink-0">
-            {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
-          </Badge>
           {canPrepare && (
             <button
               type="button"
