@@ -243,7 +243,7 @@ export function MyMatchSummary({ now }) {
       </div>
       <p
         className={
-          "pm-display font-bold text-lg mb-1 " +
+          "pm-display font-bold text-xl mb-1 " +
           (perms.seeWithdrawalAlerts && tbdMatchesToHandle.length > 0 ? "pr-20" : perms.seeWithdrawalAlerts || tbdMatchesToHandle.length > 0 ? "pr-11" : "")
         }
       >
