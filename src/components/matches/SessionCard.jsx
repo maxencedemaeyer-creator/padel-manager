@@ -396,7 +396,7 @@ export function SessionCard({ sessionMatches, now }) {
   const festive = getFestiveTheme(first.date);
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
-      {festive && <FestiveDecor theme={festive} seed={first.date} />}
+      {festive && <FestiveDecor theme={festive} />}
       <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
           <p className="pm-display font-bold text-base">
@@ -468,7 +468,7 @@ function AvailabilityOnlyCard({ sessionMatches }) {
   const festive = getFestiveTheme(first.date);
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
-      {festive && <FestiveDecor theme={festive} seed={first.date} />}
+      {festive && <FestiveDecor theme={festive} />}
       <div className="flex items-center justify-between gap-2 mb-3">
         <p className="pm-display font-bold text-base">
           {formatDateFR(first.date)} · {formatTimeFR(first.time)}
