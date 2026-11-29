@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Onglet "Équipe" — Top 5 du club, liste des joueurs. Par défaut par ordre
+// Onglet "Équipe" — Top 3 du club, liste des joueurs. Par défaut par ordre
 // alphabétique des prénoms ; une rangée de boutons "Trier par" permet aussi
 // de trier par Niveau, Homme du match, Classement ou Régularité (ajouté le
 // 21/09/2026). Chaque tri est toujours départagé par l'ordre alphabétique

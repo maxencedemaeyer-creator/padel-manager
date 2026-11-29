@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Bloc "Top 5 du club" (anciennement "Classement du club", renommé le
+// Bloc "Top 3 du club" (anciennement "Classement du club", renommé le
 // 21/09/2026 : le mot "Classement" est réservé au classement officiel P100,
 // P200…) — par % de victoires. Visible par tous, en tête de l'onglet Équipe.
-// Présentation en podium (top 3) + lignes 4 et 5 ; un bouton "à déplier"
-// affiche les places 6 à 10.
+// Présentation en podium (top 3) ; un bouton "à déplier"
+// affiche les places 4 à 10.
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
 import { computePlayerStats } from "../../lib/stats";
@@ -60,13 +60,13 @@ export function ClubRankingBanner({ players, matches }) {
   const podiumOrder = [podium[1], podium[0], podium[2]]
     .map((entry) => (entry ? { entry, rank: podium.indexOf(entry) + 1 } : null))
     .filter(Boolean);
-  const rest = ranked.slice(3, expanded ? 10 : 5);
-  const canExpand = ranked.length > 5;
+  const rest = expanded ? ranked.slice(3, 10) : [];
+  const canExpand = ranked.length > 3;
 
   return (
     <div className="rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-[var(--color-text)] shadow-sm p-4 mb-5">
       <p className="text-sm font-semibold text-[var(--color-text)] mb-3">
-        🏆 Top 5 du club <span className="font-normal text-[var(--color-text-dim)]">(% de victoires)</span>
+        🏆 Top 3 du club <span className="font-normal text-[var(--color-text-dim)]">(% de victoires)</span>
       </p>
 
       <div className="flex items-end gap-2">
