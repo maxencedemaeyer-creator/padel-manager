@@ -9,13 +9,13 @@ export function cn(...parts) {
 export const DAYS_FR = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
 export const DAYS_SHORT_FR = ["Dim.", "Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam."];
 
-export function formatDateFR(dateStr) {
+export function formatDateFR(dateStr, withYear = false) {
   if (!dateStr) return "";
   const d = new Date(dateStr + "T00:00:00");
   if (isNaN(d.getTime())) return dateStr;
   return `${DAYS_SHORT_FR[d.getDay()]} ${d.getDate()} ${d.toLocaleDateString("fr-FR", {
     month: "long",
-  })}`;
+  })}${withYear ? ` ${d.getFullYear()}` : ""}`;
 }
 
 // Formate une heure "HH:MM" en écriture française courante ("20:00" → "20h",

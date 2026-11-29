@@ -921,7 +921,7 @@ export function MatchResultBlock({
         )}
       </div>
       <p className={cn("font-semibold text-amber-900", compact ? "text-xs" : "text-sm", folded ? "leading-tight" : "mb-1")}>
-        {formatDateFR(first.date)}
+        {formatDateFR(first.date, true)}
       </p>
       {showBody && (
       <div className="flex flex-col">
