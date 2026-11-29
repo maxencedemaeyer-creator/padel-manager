@@ -158,9 +158,9 @@ export function PlayersView() {
           </span>
         </div>
         {perms.addPlayers && (
-          <Button variant="secondary" className="!py-2 !px-3" onClick={() => setShowAdd(true)}>
-            <span className="flex items-center gap-1.5">
-              <Icon.Plus className="w-4 h-4" /> Ajouter
+          <Button variant="secondary" className="!py-1 !px-2.5 !text-xs" onClick={() => setShowAdd(true)}>
+            <span className="flex items-center gap-1">
+              <Icon.Plus className="w-3 h-3" /> Ajouter
             </span>
           </Button>
         )}
