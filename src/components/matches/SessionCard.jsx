@@ -12,7 +12,7 @@ import {
   isConvocationOpen,
   setConvocationOverride,
 } from "../../lib/convocation";
-import { getAvailabilityGroups } from "../../lib/availability";
+import { getAvailabilityGroups, RESERVE_STATUS } from "../../lib/availability";
 import { useAppData } from "../../context/AppContext";
 import { canEditExistingScore } from "../../lib/permissions";
 import Icon from "../icons/Icon";
@@ -348,6 +348,22 @@ function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
   );
 }
 
+// Carte teintée dans la couleur de la réponse du joueur connecté (fond un peu
+// plus marqué qu'un pastel + contour de la même couleur). Vide tant qu'il n'a
+// pas répondu : la carte garde alors son aspect normal.
+const ANSWERED_CARD_CLASS = {
+  present: "!bg-emerald-100 !border-emerald-400 ring-1 ring-inset ring-emerald-400",
+  absent: "!bg-rose-100 !border-rose-400 ring-1 ring-inset ring-rose-400",
+  unknown: "!bg-amber-100 !border-amber-400 ring-1 ring-inset ring-amber-400",
+  [RESERVE_STATUS]: "!bg-violet-100 !border-violet-400 ring-1 ring-inset ring-violet-400",
+};
+
+function useAnsweredCardClass(sessionMatches) {
+  const { players, connectedPlayer } = useAppData();
+  const status = getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id];
+  return ANSWERED_CARD_CLASS[status] || "";
+}
+
 export function SessionCard({ sessionMatches, now }) {
   const { perms } = useAppData();
   // Admin : la flèche en haut à droite déplie / replie la grille des
@@ -372,8 +388,9 @@ export function SessionCard({ sessionMatches, now }) {
   const hasAnswered = Boolean(
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer.id]
   );
+  const answeredClass = useAnsweredCardClass(sessionMatches);
   return (
-    <Card className="p-4 pm-rise">
+    <Card className={cn("p-4 pm-rise", answeredClass)}>
       <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
           <p className="pm-display font-bold text-base">
@@ -447,6 +464,7 @@ export function SessionCard({ sessionMatches, now }) {
 export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, now }) {
   const { connectedPlayer } = useAppData();
   const [showResult, setShowResult] = useState(false);
+  const answeredClass = useAnsweredCardClass(sessionMatches);
   const first = sessionMatches[0];
 
   if (restOfSeason) {
@@ -501,7 +519,7 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
     }
 
     return (
-      <Card className="p-4 pm-rise">
+      <Card className={cn("p-4 pm-rise", answeredClass)}>
         <div className="mb-3">{dateLine}</div>
         <AvailabilityButtons sessionMatches={sessionMatches} />
       </Card>
@@ -511,7 +529,7 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
   const locations = [...new Set(sessionMatches.map((m) => m.location).filter(Boolean))];
 
   return (
-    <Card className="p-4 pm-rise">
+    <Card className={cn("p-4 pm-rise", answeredClass)}>
       <div className="mb-3">
         <p className="pm-display font-bold text-base">
           {formatDateFR(first.date)} · {formatTimeFR(first.time)}
