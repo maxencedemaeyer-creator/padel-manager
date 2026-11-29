@@ -177,9 +177,6 @@ export function MatchesView() {
 
       {lastGroup.length > 0 && (
         <div className="mb-6">
-          <h3 className="font-semibold text-sm text-white mb-2">
-            Dernier match joué
-          </h3>
           <div className="flex flex-col gap-3">
             {lastSessions.map((session) => (
               <LastMatchCard
