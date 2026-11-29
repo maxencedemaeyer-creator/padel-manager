@@ -60,7 +60,15 @@ function reloadOnceFor(target) {
   location.reload();
 }
 
-async function checkForUpdate() {
+// Exportée : App.tsx l'appelle aussi à chaque changement de volet. Sans ça,
+// quelqu'un qui garde l'app ouverte (sans jamais la quitter) et change de
+// volet après une mise en ligne reste sur l'ancienne version : le volet
+// ouvert se charge sans erreur dès que son fichier n'a pas changé (même nom
+// de fichier), donc ni le rechargement "fichier introuvable" ni les
+// événements de retour sur l'app ne se déclenchent. Toujours limitée à une
+// vérification par minute (MIN_GAP_MS).
+export async function checkForUpdate() {
+  if (import.meta.env.DEV) return;
   if (checking || !navigator.onLine) return;
   if (Date.now() - lastCheck < MIN_GAP_MS) return;
   const mine = currentEntry();
