@@ -566,41 +566,62 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
         <div className="flex items-stretch gap-2">
           {!movePill && statusPill}
 
-          <div className={cn("flex items-center gap-1", movePill ? "flex-1 justify-end" : "shrink-0")}>
+          <div className={cn("flex gap-1", movePill ? "flex-1 items-stretch justify-end" : "items-center shrink-0")}>
             <button
               type="button"
               onClick={() => setOpenList("present")}
-              className="flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 hover:bg-emerald-200 transition-colors"
+              className={cn("flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 hover:bg-emerald-200 transition-colors", movePill && "flex-1")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {present.length}
               </span>
-              <span className="text-[7px] font-semibold uppercase tracking-wide leading-none mt-0.5">
-                Prés.
+              <span
+                className={cn(
+                  "font-semibold tracking-wide mt-0.5",
+                  movePill
+                    ? "text-[9px] leading-tight text-center"
+                    : "text-[7px] uppercase leading-none"
+                )}
+              >
+                {movePill ? "Joueurs présents" : "Prés."}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setOpenList("absent")}
-              className="flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 hover:bg-rose-200 transition-colors"
+              className={cn("flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 hover:bg-rose-200 transition-colors", movePill && "flex-1")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {absent.length}
               </span>
-              <span className="text-[7px] font-semibold uppercase tracking-wide leading-none mt-0.5">
-                Abs.
+              <span
+                className={cn(
+                  "font-semibold tracking-wide mt-0.5",
+                  movePill
+                    ? "text-[9px] leading-tight text-center"
+                    : "text-[7px] uppercase leading-none"
+                )}
+              >
+                {movePill ? "Joueurs absents" : "Abs."}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setOpenList("pending")}
-              className="flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 hover:bg-amber-200 transition-colors"
+              className={cn("flex flex-col items-center justify-center gap-0 px-2 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 hover:bg-amber-200 transition-colors", movePill && "flex-1")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {pending.length}
               </span>
-              <span className="text-[7px] font-semibold uppercase tracking-wide leading-none mt-0.5">
-                Att.
+              <span
+                className={cn(
+                  "font-semibold tracking-wide mt-0.5",
+                  movePill
+                    ? "text-[9px] leading-tight text-center"
+                    : "text-[7px] uppercase leading-none"
+                )}
+              >
+                {movePill ? "N'ont pas encore répondu" : "Att."}
               </span>
             </button>
           </div>
