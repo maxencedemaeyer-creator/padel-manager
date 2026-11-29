@@ -1,8 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Petite fenêtre de présentation "Nouveau : l'historique de niveau", affichée
 // UNE SEULE FOIS à chaque joueur (09/10/2026), pour lui expliquer la nouveauté
-// et lui montrer où la trouver (onglet Équipe → petite icône horloge sur la
-// carte d'un joueur).
+// et lui montrer où la trouver (Mon profil → toucher son niveau).
 //
 // Stockage : Firebase, jamais en local. Quand le joueur ferme la fenêtre, on
 // note sur SA fiche (collection "players") que c'est vu :
@@ -21,7 +20,6 @@ import { useState, useRef } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase";
 import { useAppData } from "../../context/AppContext";
-import Icon from "../icons/Icon";
 import { Button, Modal } from "../ui";
 
 export function LevelHistoryIntro() {
@@ -36,7 +34,7 @@ export function LevelHistoryIntro() {
 
   const markSeenAndClose = (goToTeam = false) => {
     setClosed(true);
-    if (goToTeam && typeof setView === "function") setView("players");
+    if (goToTeam && typeof setView === "function") setView("stats");
     if (saving.current) return;
     saving.current = true;
     updateDoc(doc(db, "players", connectedPlayer.id), {
@@ -56,14 +54,14 @@ export function LevelHistoryIntro() {
           <Button variant="secondary" onClick={() => markSeenAndClose(false)}>
             J'ai compris
           </Button>
-          <Button onClick={() => markSeenAndClose(true)}>Voir l'onglet Équipe</Button>
+          <Button onClick={() => markSeenAndClose(true)}>Voir Mon profil</Button>
         </>
       }
     >
       <p className="text-sm text-[var(--color-text)]">
-        Tu peux désormais consulter l'<strong>historique de niveau</strong> de chaque joueur
-        du club, toi compris : comment son niveau a évolué, soirée après soirée, match après
-        match.
+        Tu peux désormais consulter ton <strong>historique de niveau</strong> : comment ton
+        niveau a évolué, soirée après soirée, match après match. Il n'est visible que par
+        toi.
       </p>
 
       <div className="p-3 rounded-2xl bg-[var(--color-surface-2)] border border-[var(--color-border)]">
@@ -73,13 +71,13 @@ export function LevelHistoryIntro() {
         <div className="flex items-center gap-3">
           <span
             aria-hidden="true"
-            className="w-9 h-8 rounded-md bg-white border border-[var(--color-lime)]/60 text-[var(--color-lime)] flex items-center justify-center shrink-0 shadow-sm"
+            className="px-2.5 h-8 rounded-full bg-[var(--color-lime)] text-white pm-display font-extrabold text-sm flex items-center gap-1 shrink-0 shadow-sm"
           >
-            <Icon.History className="w-4 h-4" />
+            🎾 4,2
           </span>
           <p className="text-sm text-[var(--color-text-dim)]">
-            Onglet <strong>Équipe</strong>, puis touche la petite icône d'horloge en bas à
-            droite de la carte d'un joueur.
+            Onglet <strong>Mon profil</strong>, puis touche ton <strong>niveau</strong> (la
+            pastille avec la balle 🎾) dans le bloc Statistiques.
           </p>
         </div>
       </div>

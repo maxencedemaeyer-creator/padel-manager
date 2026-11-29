@@ -39,6 +39,7 @@ import Icon from "../components/icons/Icon";
 import { AvatarSelfEditor } from "../components/players/AvatarSelfEditor";
 import { MyPaymentsModal } from "../components/accounting/MyPaymentsModal";
 import { MyDebtsModal } from "../components/accounting/MyDebtsModal";
+import { RankingHistoryModal } from "../components/players/PlayerRow";
 import { PartnerChoiceCard } from "../components/players/PartnerChoiceCard";
 import { PlayerLinksCard } from "../components/admin/PlayerLinksCard";
 import { logActivity } from "../lib/activityLog";
@@ -550,6 +551,7 @@ export function StatsView() {
 
   const [showSettings, setShowSettings] = useState(false);
   const [showRankingInfo, setShowRankingInfo] = useState(false);
+  const [showRankingHistory, setShowRankingHistory] = useState(false);
   const [showFormInfo, setShowFormInfo] = useState(false);
 
   // "Mes paiements" — visible pour TOUT joueur (normal, créancier ou admin) :
@@ -787,21 +789,31 @@ export function StatsView() {
                       myStats.played > 0 && "pr-4 border-r border-[var(--color-border)]"
                     )}
                   >
-                    <p className="text-[9px] uppercase tracking-wide text-[var(--color-text-faint)] font-semibold mb-1.5">
-                      Niveau
-                    </p>
-                    {/* Même pastille que dans l'onglet Équipe (Badge "lime" :
-                        fond turquoise, balle de tennis + nombre, ou "N.C."
-                        pour un joueur non classé), en plus grand. */}
-                    <Badge
-                      tone="lime"
-                      className="pm-display !px-3.5 !py-1.5 !text-xl !font-extrabold !gap-1.5 leading-none"
+                    {/* Toucher le Niveau ouvre son historique (réservé à soi-même). */}
+                    <button
+                      type="button"
+                      disabled={!rankingState.hasRanking}
+                      onClick={() => setShowRankingHistory(true)}
+                      aria-label="Voir mon historique de niveau"
+                      title={rankingState.hasRanking ? "Voir mon historique de niveau" : undefined}
+                      className="flex flex-col items-center enabled:active:scale-95 transition-transform enabled:cursor-pointer"
                     >
-                      <span className="text-lg leading-none">🎾</span>
-                      {rankingState.hasRanking
-                        ? rankingState.score.toFixed(1).replace(".", ",")
-                        : "N.C."}
-                    </Badge>
+                      <p className="text-[9px] uppercase tracking-wide text-[var(--color-text-faint)] font-semibold mb-1.5">
+                        Niveau
+                      </p>
+                      {/* Même pastille que dans l'onglet Équipe (Badge "lime" :
+                          fond turquoise, balle de tennis + nombre, ou "N.C."
+                          pour un joueur non classé), en plus grand. */}
+                      <Badge
+                        tone="lime"
+                        className="pm-display !px-3.5 !py-1.5 !text-xl !font-extrabold !gap-1.5 leading-none"
+                      >
+                        <span className="text-lg leading-none">🎾</span>
+                        {rankingState.hasRanking
+                          ? rankingState.score.toFixed(1).replace(".", ",")
+                          : "N.C."}
+                      </Badge>
+                    </button>
                     {rankingState.hasRanking && rankingSparklineValues.length >= 2 ? (
                       <>
                         <div className="mt-1.5">
@@ -882,6 +894,13 @@ export function StatsView() {
         )}
 
         {showRankingInfo && <RankingInfoModal onClose={() => setShowRankingInfo(false)} />}
+        {showRankingHistory && (
+          <RankingHistoryModal
+            player={connectedPlayer}
+            matches={matches}
+            onClose={() => setShowRankingHistory(false)}
+          />
+        )}
 
         {myStats.played > 0 && (
           <>

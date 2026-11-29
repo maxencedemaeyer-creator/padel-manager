@@ -1,9 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Une carte de la liste Équipe : avatar à gauche, puis 3 lignes (nom +
-// badges, stats, homme du match), et à droite le Niveau 🎾 avec le bouton
-// historique en dessous (19/10/2026 : main, côté et classement officiel ne
-// sont plus visibles des joueurs ; l'admin les retrouve via le bouton "i"),
-// suivi du bouton modifier (admin).
+// badges, stats, homme du match), et à droite le Niveau 🎾, puis le
+// bouton "i" (admin : main, côté, classement officiel), puis le bouton
+// modifier (admin). Plus de bouton historique de niveau (29/11/2026).
 // Vocabulaire (21/09/2026) : "Niveau" = le nombre calculé de 1 à 10 (pastille
 // "🎾 4,2", ex-"Ranking") ; "Classement" = P100, P200… (classement officiel).
 // Le solde d'un créancier ne s'affiche plus ici — il vit uniquement dans
@@ -124,7 +123,7 @@ function resultBadge(entry) {
   return { label: "Égalité", cls: "bg-amber-100 text-amber-700" };
 }
 
-function RankingHistoryModal({ player, matches, onClose }) {
+export function RankingHistoryModal({ player, matches, onClose }) {
   const { perms } = useAppData();
   const state = getPlayerRatingState(player);
   const reliabilityPct = reliabilityPercent(state.reliability);
@@ -308,7 +307,6 @@ function PlayerInfoModal({ player, onClose }) {
 export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
   const { perms, matches, rankingEnabled } = useAppData();
   const [showEdit, setShowEdit] = useState(false);
-  const [showRankingHistory, setShowRankingHistory] = useState(false);
   // Fiche "infos" (main, côté, classement, fédération) — admin uniquement.
   const [showInfo, setShowInfo] = useState(false);
   // Seul l'admin peut ouvrir la fiche complète depuis "Équipe" — un joueur
@@ -331,13 +329,9 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
   // que les autres, avec "N.C." à la place du nombre (modif. 21/09/2026).
   const showRanking = perms.seeLevelAlways || rankingEnabled;
   const rankingState = getPlayerRatingState(player);
-  // Historique de niveau (icône horloge) : désormais visible par TOUS les
-  // joueurs (09/10/2026, c'était réservé à l'admin). Il suit la même règle que
-  // le Niveau lui-même (`showRanking`) : l'admin le voit toujours, les autres
-  // joueurs seulement quand le switch `rankingEnabled` est activé — inutile
-  // d'afficher l'historique d'un niveau qu'on ne voit pas. Il faut aussi que le
-  // joueur ait déjà un niveau.
-  const showHistoryCell = showRanking && rankingState.hasRanking;
+  // (Depuis le 29/11/2026) L'historique de niveau n'est plus consultable sur la
+  // carte des autres joueurs : chacun le voit uniquement pour lui-même, en
+  // touchant son Niveau dans "Mon profil" (voir StatsView.jsx).
 
   // Le nombre affiché est celui des SESSIONS (1 session = 1 entraînement, quel
   // que soit son nombre de manches), le même que pour le tri "Régularité"
@@ -352,7 +346,6 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
   // Bloc de droite (refonte du 19/10/2026) : la pastille Niveau 🎾 quitte la
   // ligne du nom et vient ici, avec en dessous le bouton historique (et, pour
   // l'admin, le bouton "i" qui regroupe main / côté / classement / fédération).
-  const showRightBlock = showRanking || perms.seePlayerDetails;
   const smallBtnClass =
     "h-7 flex-1 rounded-md bg-[var(--color-surface-2)] border border-[var(--color-border)] text-[var(--color-text-dim)] flex items-center justify-center active:scale-95 transition-transform hover:text-[var(--color-lime)] hover:border-[var(--color-lime)]/50";
 
@@ -410,56 +403,35 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
             </p>
           </div>
 
-          {/* Bloc de droite : Niveau 🎾 en haut, bouton(s) en dessous, même
-              largeur pour toutes les cartes (alignement vertical parfait), puis
-              le bouton modifier (admin) tout à droite. */}
+          {/* Bloc de droite : pastille Niveau 🎾, puis pastille "i" (infos,
+              admin), puis bouton modifier (admin) — sur une seule ligne. */}
           <div className="flex items-center gap-2 shrink-0">
-            {showRightBlock && (
-              <div className="w-[68px] flex flex-col gap-1.5">
-                {showRanking && (
-                  // Même pastille que dans "Mon profil" (Badge "lime" : fond
-                  // turquoise arrondi, balle + nombre), en format carte.
-                  <div className="flex justify-center" title="Niveau">
-                    <Badge
-                      tone="lime"
-                      className="pm-display !px-2 !py-1 !text-sm !font-extrabold !gap-1 leading-none"
-                    >
-                      <span className="text-xs leading-none">🎾</span>
-                      {rankingState.hasRanking
-                        ? rankingState.score.toFixed(1).replace(".", ",")
-                        : "N.C."}
-                    </Badge>
-                  </div>
-                )}
-                {(showHistoryCell || perms.seePlayerDetails) && (
-                  <div className="flex gap-1.5">
-                    {showHistoryCell && (
-                      <button
-                        type="button"
-                        onClick={() => setShowRankingHistory(true)}
-                        aria-label="Historique de niveau"
-                        title="Historique de niveau"
-                        className={smallBtnClass}
-                      >
-                        <Icon.History className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                    {perms.seePlayerDetails && (
-                      <button
-                        type="button"
-                        onClick={() => setShowInfo(true)}
-                        aria-label="Infos du joueur (main, côté, classement)"
-                        title="Infos du joueur"
-                        className={`${smallBtnClass} text-xs font-bold font-serif italic`}
-                      >
-                        i
-                      </button>
-                    )}
-                  </div>
-                )}
+            {showRanking && (
+              // Même pastille que dans "Mon profil" (Badge "lime" : fond
+              // turquoise arrondi, balle + nombre), en format carte.
+              <div title="Niveau">
+                <Badge
+                  tone="lime"
+                  className="pm-display !px-2 !py-1 !text-sm !font-extrabold !gap-1 leading-none"
+                >
+                  <span className="text-xs leading-none">🎾</span>
+                  {rankingState.hasRanking
+                    ? rankingState.score.toFixed(1).replace(".", ",")
+                    : "N.C."}
+                </Badge>
               </div>
             )}
-
+            {perms.seePlayerDetails && (
+              <button
+                type="button"
+                onClick={() => setShowInfo(true)}
+                aria-label="Infos du joueur (main, côté, classement)"
+                title="Infos du joueur"
+                className={`${smallBtnClass} !flex-none w-7 text-xs font-bold font-serif italic`}
+              >
+                i
+              </button>
+            )}
             {canEdit && (
               <button
                 onClick={() => setShowEdit(true)}
@@ -474,13 +446,6 @@ export function PlayerRow({ player, mvpCount = 0, sessionCount = 0 }) {
       </Card>
 
       {showEdit && <EditPlayerModal player={player} onClose={() => setShowEdit(false)} />}
-      {showRankingHistory && (
-        <RankingHistoryModal
-          player={player}
-          matches={matches}
-          onClose={() => setShowRankingHistory(false)}
-        />
-      )}
       {showInfo && <PlayerInfoModal player={player} onClose={() => setShowInfo(false)} />}
     </>
   );
