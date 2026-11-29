@@ -855,6 +855,7 @@ export function MatchResultBlock({
   const [showAddRound, setShowAddRound] = useState(false);
   const [open, setOpen] = useState(defaultOpen);
   const showBody = !collapsible || open;
+  const folded = collapsible && !open;
   const first = sessionMatches[0];
   // Ajout d'une manche (bouton « + » rond en haut à droite, un seul par bloc,
   // toujours visible) : ouvert à tous les joueurs de la session (ayant joué sur
@@ -874,19 +875,24 @@ export function MatchResultBlock({
     <div
       className={cn(
         "rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50 to-white",
-        compact ? "p-3" : "shadow-sm p-4"
+        folded ? "px-3 py-1.5" : compact ? "p-3" : "shadow-sm p-4"
       )}
     >
-      <div className="flex items-center gap-2 mb-1">
-        <Icon.Trophy className={cn("text-amber-600 shrink-0", compact ? "w-3.5 h-3.5" : "w-4 h-4")} />
+      <div className={cn("flex items-center gap-2", !folded && "mb-1")}>
+        <Icon.Trophy className={cn("text-amber-600 shrink-0", compact || folded ? "w-3.5 h-3.5" : "w-4 h-4")} />
         <p
           className={cn(
-            "font-bold uppercase tracking-wide text-amber-700",
-            compact ? "text-[10px]" : "text-xs"
+            "font-bold uppercase tracking-wide text-amber-700 shrink-0",
+            compact || folded ? "text-[10px]" : "text-xs"
           )}
         >
           {label}
         </p>
+        {folded && (
+          <p className="text-xs font-semibold text-amber-900 truncate min-w-0">
+            {formatDateFR(first.date)}
+          </p>
+        )}
         {addRoundCourts.length > 0 && (
           <button
             type="button"
@@ -895,10 +901,10 @@ export function MatchResultBlock({
             title="Ajouter une manche"
             className={cn(
               "ml-auto shrink-0 rounded-full border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 active:scale-95 transition-all flex items-center justify-center",
-              compact ? "w-6 h-6" : "w-8 h-8"
+              compact || folded ? "w-6 h-6" : "w-8 h-8"
             )}
           >
-            <Icon.Plus className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
+            <Icon.Plus className={compact || folded ? "w-3.5 h-3.5" : "w-4 h-4"} />
           </button>
         )}
         {collapsible && (
@@ -909,17 +915,20 @@ export function MatchResultBlock({
             aria-label={open ? "Replier les résultats" : "Déplier les résultats"}
             title={open ? "Replier" : "Déplier"}
             className={cn(
-              "shrink-0 rounded-full border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 active:scale-95 transition-all flex items-center justify-center w-8 h-8",
+              "shrink-0 rounded-full border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 active:scale-95 transition-all flex items-center justify-center",
+              folded ? "w-6 h-6" : "w-8 h-8",
               addRoundCourts.length === 0 && "ml-auto"
             )}
           >
-            <Icon.Chevron className={cn("w-4 h-4 transition-transform", open ? "-rotate-90" : "rotate-90")} />
+            <Icon.Chevron className={cn("transition-transform", folded ? "w-3.5 h-3.5" : "w-4 h-4", open ? "-rotate-90" : "rotate-90")} />
           </button>
         )}
       </div>
-      <p className={cn("font-semibold text-amber-900", compact ? "text-xs" : "text-sm", showBody && "mb-1")}>
-        {formatDateFR(first.date)}
-      </p>
+      {!folded && (
+        <p className={cn("font-semibold text-amber-900 mb-1", compact ? "text-xs" : "text-sm")}>
+          {formatDateFR(first.date)}
+        </p>
+      )}
       {showBody && (
       <div className="flex flex-col">
         {/* Ordre d'affichage : toutes les manches 1 (un résultat par terrain)
