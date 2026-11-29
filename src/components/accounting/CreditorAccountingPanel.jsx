@@ -67,7 +67,7 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
   const [openGroupKeys, setOpenGroupKeys] = useState(() => new Set());
   const [confirmingGroupKey, setConfirmingGroupKey] = useState(null);
   const [savingGroupKey, setSavingGroupKey] = useState(null);
-  // Modale de détail des remboursements (bloc 4) : "past" | "upcoming" | null.
+  // Modale de détail des remboursements (bloc 4) : "all" | null.
   const [paymentsModalTab, setPaymentsModalTab] = useState(null);
   // Volet "Consommation personnelle hors abonnement" (bloc 6) : replié par
   // défaut (19/10/2026), état non mémorisé — aucune écriture Firebase.
@@ -186,6 +186,8 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
     paymentsReceivedUpcoming.map((p) => p.sessionKey)
   ).size;
   const totalSessionsReceivedCount = pastSessionsReceivedCount + upcomingSessionsReceivedCount;
+  // Liste complète pour la modale unique (passés + éventuels paiements en cours).
+  const allPaymentsReceived = [...paymentsReceived, ...paymentsReceivedUpcoming];
 
   // Versements entre créanciers (30/10/2026) : argent réellement remis à un
   // autre créancier (« versé ») ou reçu d'un autre créancier (« reçu »)
@@ -586,87 +588,39 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
         )}
       </div>
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm mb-5 overflow-hidden">
-        <div className="grid grid-cols-3 divide-x divide-slate-100">
-          <div className="p-2 sm:p-4" style={{ backgroundColor: "#1F2937" }}>
-            <Icon.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/70 mb-1 sm:mb-2" />
-            <p className="pm-display text-sm sm:text-2xl font-extrabold text-white leading-tight">
-              {totalReceivedAll.toLocaleString("fr-FR")} €
-            </p>
-            <p className="text-[9px] sm:text-xs text-white/70 mt-0.5 leading-tight">
-              Total des remboursements perçus
-            </p>
-            <p className="text-[8px] sm:text-[10px] text-white/40 mt-1">
-              {totalSessionsReceivedCount} session{totalSessionsReceivedCount > 1 ? "s" : ""}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => paymentsReceived.length > 0 && setPaymentsModalTab("past")}
-            disabled={paymentsReceived.length === 0}
-            className="p-2 sm:p-4 text-left hover:bg-emerald-50/60 active:bg-emerald-50 transition-colors disabled:hover:bg-transparent disabled:cursor-default"
-          >
-            <Icon.CheckCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 mb-1 sm:mb-2" />
-            <p
-              className="pm-display text-sm sm:text-xl font-extrabold leading-tight"
-              style={{ color: "#1F2937" }}
-            >
-              {totalPaidPastMatches.toLocaleString("fr-FR")} €
-            </p>
-            <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
-              Déjà perçu (matchs passés)
-            </p>
-            <p className="text-[8px] sm:text-[10px] text-slate-400 mt-1 flex items-center gap-0.5">
-              {pastSessionsReceivedCount} session{pastSessionsReceivedCount > 1 ? "s" : ""}
-              {paymentsReceived.length > 0 && <Icon.Chevron className="w-2.5 h-2.5 text-slate-300" />}
-            </p>
-          </button>
-          <button
-            type="button"
-            onClick={() => paymentsReceivedUpcoming.length > 0 && setPaymentsModalTab("upcoming")}
-            disabled={paymentsReceivedUpcoming.length === 0}
-            className="p-2 sm:p-4 text-left hover:bg-sky-50/60 active:bg-sky-50 transition-colors disabled:hover:bg-transparent disabled:cursor-default"
-          >
-            <Icon.Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-sky-600 mb-1 sm:mb-2" />
-            <p
-              className="pm-display text-sm sm:text-xl font-extrabold leading-tight"
-              style={{ color: "#1F2937" }}
-            >
-              {totalPaidUpcomingMatches.toLocaleString("fr-FR")} €
-            </p>
-            <p className="text-[9px] sm:text-xs text-slate-500 mt-0.5 leading-tight">
-              Perçu d'avance (matchs à venir)
-            </p>
-            <p className="text-[8px] sm:text-[10px] text-slate-400 mt-1 flex items-center gap-0.5">
-              {upcomingSessionsReceivedCount} session{upcomingSessionsReceivedCount > 1 ? "s" : ""}
-              {paymentsReceivedUpcoming.length > 0 && (
-                <Icon.Chevron className="w-2.5 h-2.5 text-slate-300" />
-              )}
-            </p>
-          </button>
-        </div>
+        {/* Bloc unique cliquable (le bloc « Perçu d'avance » a été retiré, il
+            n'y a aucun moyen de marquer un paiement avant un match). Le total
+            et la liste incluent toujours tous les paiements reçus. */}
+        <button
+          type="button"
+          onClick={() => allPaymentsReceived.length > 0 && setPaymentsModalTab("all")}
+          disabled={allPaymentsReceived.length === 0}
+          className="w-full p-3 sm:p-4 text-left transition-colors hover:opacity-95 active:opacity-90 disabled:cursor-default"
+          style={{ backgroundColor: "#1F2937" }}
+        >
+          <Icon.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-white/70 mb-1 sm:mb-2" />
+          <p className="pm-display text-lg sm:text-2xl font-extrabold text-white leading-tight">
+            {totalReceivedAll.toLocaleString("fr-FR")} €
+          </p>
+          <p className="text-[10px] sm:text-xs text-white/70 mt-0.5 leading-tight">
+            Total des remboursements perçus
+          </p>
+          <p className="text-[9px] sm:text-[10px] text-white/40 mt-1 flex items-center gap-0.5">
+            {totalSessionsReceivedCount} session{totalSessionsReceivedCount > 1 ? "s" : ""}
+            {allPaymentsReceived.length > 0 && <Icon.Chevron className="w-2.5 h-2.5 text-white/40" />}
+          </p>
+        </button>
       </div>
 
-      {paymentsModalTab === "past" && (
+      {paymentsModalTab === "all" && (
         <CreditorPaymentsModal
-          title="Remboursements reçus — matchs passés"
-          subtitle={`${pastSessionsReceivedCount} session${pastSessionsReceivedCount > 1 ? "s" : ""} · ${totalPaidPastMatches.toLocaleString("fr-FR")} € au total`}
-          payments={paymentsReceived}
+          title="Remboursements reçus"
+          subtitle={`${totalSessionsReceivedCount} session${totalSessionsReceivedCount > 1 ? "s" : ""} · ${totalReceivedAll.toLocaleString("fr-FR")} € au total`}
+          payments={allPaymentsReceived}
           players={players}
           matches={matches}
           accent="emerald"
           sortDir="desc"
-          onClose={() => setPaymentsModalTab(null)}
-        />
-      )}
-      {paymentsModalTab === "upcoming" && (
-        <CreditorPaymentsModal
-          title="Remboursements reçus — matchs à venir"
-          subtitle={`${upcomingSessionsReceivedCount} session${upcomingSessionsReceivedCount > 1 ? "s" : ""} · ${totalPaidUpcomingMatches.toLocaleString("fr-FR")} € au total`}
-          payments={paymentsReceivedUpcoming}
-          players={players}
-          matches={matches}
-          accent="sky"
-          sortDir="asc"
           onClose={() => setPaymentsModalTab(null)}
         />
       )}
