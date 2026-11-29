@@ -420,9 +420,6 @@ export function SessionCard({ sessionMatches, now }) {
       )}
 
       <div className={cn(showCourts && "mt-4 pt-4 border-t border-[var(--color-border)]")}>
-        <p className="text-[10px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] mb-1.5">
-          Votre présence
-        </p>
         <AvailabilityButtons
           sessionMatches={sessionMatches}
           statusSlot={hasAnswered ? statusSlot : null}
