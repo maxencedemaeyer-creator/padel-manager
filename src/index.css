@@ -111,19 +111,15 @@ html, body{
 .pm-pulse{ animation: pm-pulse 1.6s ease-in-out infinite; }
 
 /* Grand bandeau « Alerte ! Tu n'as pas répondu » (MyMatchSummary) : légère
-   pulsation du halo et petit balancement du bonhomme. Désactivé si le
+   pulsation du halo. Désactivé si le
    joueur a demandé moins d'animations. */
 @keyframes pm-alert-glow{
   0%,100%{ box-shadow: 0 0 0 3px rgba(244,63,94,.30), 0 8px 24px rgba(225,29,72,.40); }
   50%{ box-shadow: 0 0 0 7px rgba(244,63,94,.18), 0 10px 30px rgba(225,29,72,.55); }
 }
-@keyframes pm-alert-wobble{
-  0%,100%{ transform: rotate(-8deg); } 50%{ transform: rotate(-3deg) scale(1.05); }
-}
 .pm-alert-glow{ animation: pm-alert-glow 2s ease-in-out infinite; }
-.pm-alert-face{ display:inline-block; animation: pm-alert-wobble 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce){
-  .pm-alert-glow, .pm-alert-face{ animation: none; }
+  .pm-alert-glow{ animation: none; }
 }
 
 @keyframes pm-shake{

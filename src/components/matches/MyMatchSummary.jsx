@@ -292,9 +292,6 @@ export function MyMatchSummary({ now }) {
             className="pm-alert-glow rounded-2xl border-2 border-rose-100 bg-gradient-to-br from-rose-600 to-orange-500 px-4 pt-4 pb-3.5 mb-1"
           >
             <div className="flex items-center gap-3">
-              <span className="pm-alert-face text-[56px] leading-none drop-shadow-md" aria-hidden="true">
-                😡
-              </span>
               <div className="min-w-0">
                 <p className="text-[19px] font-black uppercase leading-tight">
                   Alerte !
