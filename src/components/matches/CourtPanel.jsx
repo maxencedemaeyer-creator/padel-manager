@@ -1,6 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Carte d'un terrain : 4 places, filet/score au centre, engrenage
-// paramètres (admin), auto-inscription des joueurs, paiements.
+// Carte d'un terrain : 4 places posées sur un terrain de padel dessiné (filet
+// au centre, score sur le filet), engrenage paramètres (admin),
+// auto-inscription des joueurs. Les paiements ne passent plus par cette vue :
+// ils se font dans "Ma comptabilité".
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
 import { collection, addDoc, doc, updateDoc } from "firebase/firestore";
@@ -13,7 +15,6 @@ import {
   getSetDisplay,
   getCourtSlots,
   daysUntilMatch,
-  getSessionCreditorIds,
   isPlayerMatchCreditor,
 } from "../../lib/matchLogic";
 import { isPresenceFrozen } from "../../lib/availability";
@@ -21,12 +22,11 @@ import { useAppData } from "../../context/AppContext";
 import { canEditExistingScore } from "../../lib/permissions";
 import Icon from "../icons/Icon";
 import { Card, Badge, Button } from "../ui";
-import { PlayerSlotCard } from "./PlayerSlotCard";
+import { PlayerSlotPill } from "./PlayerSlotPill";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { EndMatchModal } from "./EndMatchModal";
 import { PickPlayerModal } from "./PickPlayerModal";
 import { EditMatchDateTimeModal, CourtSettingsMenu, DeleteMatchConfirmModal } from "./MatchSettingsModals";
-import { PaymentModal } from "./PaymentModal";
 
 function StatusBadge({ match, now }) {
   const timing = getMatchTiming(match, now);
@@ -45,13 +45,12 @@ function StatusBadge({ match, now }) {
 }
 
 export function CourtPanel({ match, now }) {
-  const { isAdmin, perms, connectedPlayer, players, matches, presenceLockHours } = useAppData();
+  const { perms, connectedPlayer, players, matches, presenceLockHours, rankingEnabled } = useAppData();
   const [showEnd, setShowEnd] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [showDateTime, setShowDateTime] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [pickSlot, setPickSlot] = useState(null); // { team, courtSide, participant } | null
-  const [paymentTarget, setPaymentTarget] = useState(null);
   const [selfBusy, setSelfBusy] = useState(false);
 
   const participants = match.participants || [];
@@ -70,7 +69,6 @@ export function CourtPanel({ match, now }) {
   // Seuls les matchs de la saison en cours ("Saison") ont un système de
   // paiement/créances ; les matchs ponctuels ajoutés en plus n'en ont pas.
   const trackPayments = match.type === "Saison";
-  const canManagePayments = trackPayments && perms.managePayments;
   // L'assignation reste possible même après la fin du match (ex. match créé
   // rétroactivement) — seul un admin peut le faire.
   const canAssign = perms.composeCourts;
@@ -177,18 +175,6 @@ export function CourtPanel({ match, now }) {
     }
   };
 
-  // Ajusté le 02/09/2026 (soir, cas réel remonté par Max) : les créanciers
-  // "couvrant" une place ne sont plus seulement ceux figés sur CE terrain
-  // (`match.creditorIds`), mais ceux de TOUTE la session (même date + heure
-  // + club, tous terrains confondus, voir `getSessionCreditorIds`). Sinon un
-  // créancier qui finance un autre terrain de la session et qui joue ce
-  // jour-là sur CE terrain-ci apparaissait à tort comme un débiteur ordinaire
-  // ("Attente") alors qu'il a déjà avancé de l'argent pour le club ce
-  // jour-là. Repli sur la liste globale des créanciers pour un match plus
-  // ancien sans `creditorIds` (comportement inchangé dans ce cas).
-  const creditorPlayerIds =
-    getSessionCreditorIds(match, matches) ||
-    new Set(players.filter((p) => p.isCreditor === true).map((p) => p.id));
   const playerById = (id) => players.find((p) => p.id === id);
 
   // Ajout du 02/09/2026 (soir) : petits avatars des créanciers QUI ONT
@@ -206,35 +192,28 @@ export function CourtPanel({ match, now }) {
     .filter(Boolean);
   const slots = getCourtSlots(match);
 
+  // Pastille Niveau : même règle de visibilité que dans l'onglet Équipe
+  // (PlayerRow.jsx) — réglage admin, toujours visible pour qui a seeLevelAlways.
+  const showLevel = perms.seeLevelAlways || rankingEnabled;
+
   const renderSlot = (def) => {
     const participant = slots[def.key];
     const isMe = Boolean(participant) && participant.playerId === connectedPlayer.id;
     const isEmpty = !participant;
     const selfClickable = (isEmpty && canSelfJoin) || (isMe && canSelfLeave);
     return (
-      <PlayerSlotCard
+      <PlayerSlotPill
         key={def.key}
         participant={participant}
         playerRecord={participant ? playerById(participant.playerId) : null}
         canAssign={canAssign}
         canSelfManage={selfClickable}
         isSelfSlot={isMe}
-        // 25/10/2026 (rôles, étape 1) : personne ne marque SA PROPRE place
-        // payée (un créancier pouvait sinon effacer sa dette envers un autre
-        // créancier en se déclarant "payé à moi-même") — c'est un autre
-        // créancier ou l'admin qui le fait. Une place couverte par un
-        // créancier de la session n'a de toute façon rien à payer.
-        canPay={canManagePayments && !isMe}
-        isCreditorParticipant={participant ? creditorPlayerIds.has(participant.playerId) : false}
-        trackPayments={trackPayments}
-        matchStarted={timing === "ongoing" || finished}
         slotTeam={def.team}
-        slotSide={def.side}
         isWinningTeam={Boolean(match.winningTeam) && match.winningTeam === def.team}
-        isAdmin={isAdmin}
+        showLevel={showLevel}
         onAssignClick={() => setPickSlot({ team: def.team, courtSide: def.side, participant })}
         onSelfClick={() => (isEmpty ? selfJoin(def) : selfLeave())}
-        onPayClick={() => setPaymentTarget(participant)}
       />
     );
   };
@@ -289,33 +268,62 @@ export function CourtPanel({ match, now }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {renderSlot(COURT_SLOT_DEFS[0])}
-        {renderSlot(COURT_SLOT_DEFS[1])}
-      </div>
-
-      {scoreEntered ? (
-        <div className="my-2.5 py-2.5 px-2 rounded-2xl bg-white/85 border border-white/50">
-          {(() => {
-            const setPairs = ["set1", "set2", "set3"]
-              .map((k) => getSetDisplay(match.scores[k]))
-              .filter(Boolean)
-              .map((disp) => {
-                const [a, b] = disp.split("-");
-                return { a, b };
-              });
-            return ["A", "B"].map((teamKey) => {
-              const isWinner = match.winningTeam === teamKey;
-              return (
-                <div
-                  key={teamKey}
-                  className={cn(
-                    "flex items-center justify-center gap-1.5",
-                    teamKey === "A" && "mb-1.5"
-                  )}
-                >
-                  <span className="w-4 text-xs text-center shrink-0">{isWinner ? "🏆" : ""}</span>
-                  <div className="flex gap-1">
+      {/* Terrain de padel : lignes de service réelles (6,95 m du filet), les 4
+          places centrées dans les cases de service, Team A / Team B dans les
+          fonds de court, filet au milieu (le score s'y pose une fois encodé). */}
+      <div className="p-2.5 rounded-2xl bg-[#14408F] mb-3">
+        <div className="relative h-[440px] rounded-[4px] border-[3px] border-[#F4F8FF] bg-gradient-to-b from-[#2468D8] via-[#1D5ACB] to-[#2468D8] shadow-lg">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_60%_at_50%_50%,rgba(255,255,255,0.10),transparent_70%)]" />
+          {/* Fonds de court */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[15.25%] flex items-center justify-center text-[12px] font-bold uppercase tracking-[0.28em] text-white/90">
+            Team A
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 top-[84.75%] h-[15.25%] flex items-center justify-center text-[12px] font-bold uppercase tracking-[0.28em] text-white/90">
+            Team B
+          </div>
+          {/* Lignes de service et ligne centrale */}
+          <span className="absolute inset-x-0 top-[15.25%] h-[2px] bg-[#F4F8FF]" />
+          <span className="absolute inset-x-0 top-[84.75%] h-[2px] bg-[#F4F8FF]" />
+          <span className="absolute left-[calc(50%-1px)] top-[15.25%] h-[34.75%] w-[2px] bg-[#F4F8FF]" />
+          <span className="absolute left-[calc(50%-1px)] top-1/2 h-[34.75%] w-[2px] bg-[#F4F8FF]" />
+          {/* Les 4 places : une par case de service */}
+          <div className="absolute inset-x-0 top-[15.25%] h-[34.75%] z-[3] grid grid-cols-2 items-center gap-4 px-2">
+            {renderSlot(COURT_SLOT_DEFS[0])}
+            {renderSlot(COURT_SLOT_DEFS[1])}
+          </div>
+          <div className="absolute inset-x-0 top-1/2 h-[34.75%] z-[3] grid grid-cols-2 items-center gap-4 px-2">
+            {renderSlot(COURT_SLOT_DEFS[2])}
+            {renderSlot(COURT_SLOT_DEFS[3])}
+          </div>
+          {/* Filet */}
+          <div className="pointer-events-none absolute -inset-x-[9px] top-1/2 z-[2] h-3 -translate-y-1/2">
+            <span
+              className="absolute inset-y-0 inset-x-[9px] border-t-[3px] border-white shadow-[0_8px_10px_-2px_rgba(0,0,0,0.35)]"
+              style={{
+                background:
+                  "repeating-linear-gradient(90deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 7px), repeating-linear-gradient(0deg, rgba(255,255,255,0.35) 0 1px, transparent 1px 4px), rgba(10,20,40,0.38)",
+              }}
+            />
+            <i className="absolute left-0 -top-[3px] h-[17px] w-[9px] rounded-[3px] bg-[#1A2238] shadow" />
+            <i className="absolute right-0 -top-[3px] h-[17px] w-[9px] rounded-[3px] bg-[#1A2238] shadow" />
+          </div>
+          {/* Score posé sur le filet : ligne A au-dessus, ligne B en dessous,
+              une colonne par set (vert = set gagné, rouge = perdu). */}
+          {scoreEntered && (
+            <div className="absolute left-1/2 top-1/2 z-[4] flex w-max -translate-x-1/2 -translate-y-1/2 flex-col gap-1 rounded-xl bg-white px-2 py-[5px] text-[var(--color-text)] shadow-lg">
+              {(() => {
+                const setPairs = ["set1", "set2", "set3"]
+                  .map((k) => getSetDisplay(match.scores[k]))
+                  .filter(Boolean)
+                  .map((disp) => {
+                    const [a, b] = disp.split("-");
+                    return { a, b };
+                  });
+                return ["A", "B"].map((teamKey) => (
+                  <div key={teamKey} className="flex flex-nowrap items-center gap-1">
+                    <span className="w-[18px] shrink-0 text-center text-[10px] font-extrabold text-[var(--color-text-dim)]">
+                      {teamKey}
+                    </span>
                     {setPairs.map((pair, i) => {
                       const mine = Number(teamKey === "A" ? pair.a : pair.b);
                       const other = Number(teamKey === "A" ? pair.b : pair.a);
@@ -325,12 +333,12 @@ export function CourtPanel({ match, now }) {
                         <span
                           key={i}
                           className={cn(
-                            "w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold pm-mono border",
+                            "w-6 h-6 shrink-0 rounded-[7px] flex items-center justify-center text-[13px] font-bold pm-mono",
                             wonSet
-                              ? "bg-emerald-100/80 text-emerald-700 border-emerald-300/60"
+                              ? "bg-emerald-100 text-emerald-700"
                               : lostSet
-                              ? "bg-rose-100/80 text-rose-700 border-rose-300/60"
-                              : "bg-white/60 text-[var(--color-text-dim)] border-white/70"
+                              ? "bg-rose-100 text-rose-700"
+                              : "bg-[var(--color-surface-2)] text-[var(--color-text-dim)]"
                           )}
                         >
                           {teamKey === "A" ? pair.a : pair.b}
@@ -338,30 +346,17 @@ export function CourtPanel({ match, now }) {
                       );
                     })}
                   </div>
-                </div>
-              );
-            });
-          })()}
-          {match.matchType && (
-            <p className="text-center text-[10px] text-[var(--color-text-faint)] mt-1.5">
-              {match.matchType}
-            </p>
+                ));
+              })()}
+            </div>
           )}
         </div>
-      ) : (
-        <div className="relative flex items-center my-2.5">
-          <div className="flex-1 h-px bg-[var(--color-border)]" />
-          <span className="mx-2 px-2.5 py-1 rounded-full bg-[var(--color-text)] text-white text-[10px] font-bold tracking-wide shrink-0">
-            FILET • NET
-          </span>
-          <div className="flex-1 h-px bg-[var(--color-border)]" />
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-2 mb-3">
-        {renderSlot(COURT_SLOT_DEFS[2])}
-        {renderSlot(COURT_SLOT_DEFS[3])}
       </div>
+      {scoreEntered && match.matchType && (
+        <p className="text-center text-[10px] text-[var(--color-text-faint)] -mt-1.5 mb-3">
+          {match.matchType}
+        </p>
+      )}
 
       {canEditExistingScore(perms, match) && finished && (
         <Button
@@ -406,13 +401,6 @@ export function CourtPanel({ match, now }) {
           courtSide={pickSlot.courtSide}
           currentParticipant={pickSlot.participant}
           onClose={() => setPickSlot(null)}
-        />
-      )}
-      {paymentTarget && (
-        <PaymentModal
-          match={match}
-          participant={paymentTarget}
-          onClose={() => setPaymentTarget(null)}
         />
       )}
     </Card>
