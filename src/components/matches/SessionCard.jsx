@@ -446,6 +446,43 @@ export function SessionCard({ sessionMatches, now }) {
   );
 }
 
+// En-tête + boutons de présence d'une carte « présence seulement » (composition
+// non publiée / reste de la saison). Même présentation que SessionCard : date et
+// heure à gauche, pastille de réponse à droite (ou « N terrains » tant que le
+// joueur n'a pas répondu), carte teintée selon la réponse. Le lieu n'est plus
+// affiché (29/11/2026).
+function AvailabilityOnlyCard({ sessionMatches }) {
+  const { players, connectedPlayer } = useAppData();
+  const [statusSlot, setStatusSlot] = useState(null);
+  const first = sessionMatches[0];
+  const answeredClass = useAnsweredCardClass(sessionMatches);
+  const hasAnswered = Boolean(
+    getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id]
+  );
+  return (
+    <Card className={cn("p-4 pm-rise", answeredClass)}>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <p className="pm-display font-bold text-base">
+          {formatDateFR(first.date)} · {formatTimeFR(first.time)}
+        </p>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {hasAnswered ? (
+            <span ref={setStatusSlot} className="flex items-center" />
+          ) : (
+            <Badge tone="neutral" className="!text-[10px] shrink-0">
+              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+            </Badge>
+          )}
+        </div>
+      </div>
+      <AvailabilityButtons
+        sessionMatches={sessionMatches}
+        statusSlot={hasAnswered ? statusSlot : null}
+      />
+    </Card>
+  );
+}
+
 // Carte simplifiée pour "Prochains matchs" / "Reste de la saison" (joueurs
 // non-admin) — un match aussi lointain n'affiche pas encore la composition
 // détaillée : juste la date, le(s) lieu(x) et la présence.
@@ -464,7 +501,6 @@ export function SessionCard({ sessionMatches, now }) {
 export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, now }) {
   const { connectedPlayer } = useAppData();
   const [showResult, setShowResult] = useState(false);
-  const answeredClass = useAnsweredCardClass(sessionMatches);
   const first = sessionMatches[0];
 
   if (restOfSeason) {
@@ -518,29 +554,10 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
       );
     }
 
-    return (
-      <Card className={cn("p-4 pm-rise", answeredClass)}>
-        <div className="mb-3">{dateLine}</div>
-        <AvailabilityButtons sessionMatches={sessionMatches} />
-      </Card>
-    );
+    return <AvailabilityOnlyCard sessionMatches={sessionMatches} />;
   }
 
-  const locations = [...new Set(sessionMatches.map((m) => m.location).filter(Boolean))];
-
-  return (
-    <Card className={cn("p-4 pm-rise", answeredClass)}>
-      <div className="mb-3">
-        <p className="pm-display font-bold text-base">
-          {formatDateFR(first.date)} · {formatTimeFR(first.time)}
-        </p>
-        <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
-          {locations.length > 0 ? locations.join(" · ") : "Lieu à confirmer"}
-        </p>
-      </div>
-      <AvailabilityButtons sessionMatches={sessionMatches} />
-    </Card>
-  );
+  return <AvailabilityOnlyCard sessionMatches={sessionMatches} />;
 }
 
 // Score affiché « en colonnes » (ajout du 04/10/2026) : un set par colonne, le
