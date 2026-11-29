@@ -570,7 +570,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
             <button
               type="button"
               onClick={() => setOpenList("present")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 hover:bg-emerald-200 transition-colors", movePill && "flex-auto")}
+              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800 hover:bg-emerald-200 transition-colors", movePill && "flex-1 min-w-0")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {present.length}
@@ -589,7 +589,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
             <button
               type="button"
               onClick={() => setOpenList("absent")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 hover:bg-rose-200 transition-colors", movePill && "flex-auto")}
+              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-rose-100 border border-rose-300 text-rose-700 hover:bg-rose-200 transition-colors", movePill && "flex-1 min-w-0")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {absent.length}
@@ -608,7 +608,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
             <button
               type="button"
               onClick={() => setOpenList("pending")}
-              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 hover:bg-amber-200 transition-colors", movePill && "flex-auto")}
+              className={cn("flex flex-col items-center justify-center gap-0 px-1 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 hover:bg-amber-200 transition-colors", movePill && "flex-1 min-w-0")}
             >
               <span className="text-[11px] font-extrabold pm-mono leading-none">
                 {pending.length}
@@ -621,7 +621,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
                     : "text-[7px] uppercase leading-none"
                 )}
               >
-                {movePill ? "N'ont pas encore répondu" : "Att."}
+                {movePill ? "Pas encore répondu" : "Att."}
               </span>
             </button>
           </div>
