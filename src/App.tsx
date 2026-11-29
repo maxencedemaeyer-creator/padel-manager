@@ -17,6 +17,7 @@ import { BottomNav } from "./components/layout/BottomNav";
 import { PostMatchPrompt } from "./components/matches/PostMatchPrompt";
 import { LevelHistoryIntro } from "./components/players/LevelHistoryIntro";
 import { CoachIntro } from "./components/players/CoachIntro";
+import { InstallAndNews } from "./components/players/InstallAndNews";
 import Icon from "./components/icons/Icon";
 // "Matchs" est importé normalement (pas en chargement à la demande) — voir
 // le commentaire détaillé plus bas, juste avant les 5 autres onglets qui
@@ -317,6 +318,9 @@ function MainApp() {
         {/* Fenêtre "Tu es désormais coach !" (une seule fois par nomination,
             mémorisée sur Firebase) — voir players/CoachIntro.jsx. */}
         <CoachIntro />
+        {/* Dès le 30/11/2026 6h : tuto « installer l'app » (selon le téléphone),
+            puis fenêtre des nouveautés — voir players/InstallAndNews.jsx. */}
+        <InstallAndNews />
         {/* L'app est prête : fin de l'écran d'ouverture (effet de zoom). */}
         <SplashDone />
       </div>
