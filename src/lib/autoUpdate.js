@@ -97,6 +97,11 @@ export function startAutoUpdate() {
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) checkForUpdate();
   });
+  // App laissée ouverte à l'écran sans jamais être quittée : vérification
+  // toutes les 5 minutes (0 lecture Firebase, ~3 Ko).
+  setInterval(() => {
+    if (document.visibilityState === "visible") checkForUpdate();
+  }, 5 * 60 * 1000);
   // Retour du réseau après une coupure.
   window.addEventListener("online", checkForUpdate);
 
