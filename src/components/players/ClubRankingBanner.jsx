@@ -11,9 +11,9 @@ import { getFirstName } from "../../lib/utils";
 import { PlayerAvatar } from "./PlayerAvatar";
 
 const PODIUM_STYLE = {
-  1: { medal: "🥇", height: "h-16", bar: "bg-amber-300/60 border-amber-400", avatar: 48 },
-  2: { medal: "🥈", height: "h-11", bar: "bg-slate-300/60 border-slate-400", avatar: 40 },
-  3: { medal: "🥉", height: "h-8", bar: "bg-orange-300/60 border-orange-400", avatar: 40 },
+  1: { medal: "🥇", height: "h-16", bar: "bg-amber-300/60 border-amber-400", avatar: 36 },
+  2: { medal: "🥈", height: "h-10", bar: "bg-slate-300/60 border-slate-400", avatar: 32 },
+  3: { medal: "🥉", height: "h-8", bar: "bg-orange-300/60 border-orange-400", avatar: 32 },
 };
 
 function record(stats) {
@@ -24,14 +24,17 @@ function PodiumSlot({ rank, entry }) {
   const s = PODIUM_STYLE[rank];
   return (
     <div className="flex-1 min-w-0 flex flex-col items-center">
-      <span className="text-lg leading-none mb-1">{s.medal}</span>
       <PlayerAvatar player={entry.player} size={s.avatar} />
       <span className="mt-1 w-full text-center text-sm font-semibold truncate">
         {getFirstName(entry.player.name)}
       </span>
       <span className="pm-mono text-xs font-bold text-[var(--color-text)]">{entry.stats.winRate}%</span>
       <span className="text-[10px] text-[var(--color-text-dim)] mb-1">{record(entry.stats)}</span>
-      <div className={`w-full rounded-t-lg border-t border-x ${s.height} ${s.bar}`} />
+      <div
+        className={`w-full rounded-t-lg border-t border-x flex items-start justify-center pt-1 ${s.height} ${s.bar}`}
+      >
+        <span className="text-lg leading-none">{s.medal}</span>
+      </div>
     </div>
   );
 }
