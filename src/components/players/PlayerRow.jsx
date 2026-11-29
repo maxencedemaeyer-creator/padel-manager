@@ -24,7 +24,7 @@ import Icon from "../icons/Icon";
 import { Card, Badge, Modal } from "../ui";
 import { EditPlayerModal } from "./EditPlayerModal";
 import { PlayerAvatar } from "./PlayerAvatar";
-import { FederationLogos } from "./FederationLogo";
+import { FederationLogos, federationKeys } from "./FederationLogo";
 
 // Modale "Historique de niveau — [nom]" (anciennement "Historique de ranking",
 // renommé le 21/09/2026). Refonte d'affichage du 04/10/2026 : regroupée par
@@ -273,7 +273,14 @@ function PlayerInfoModal({ player, onClose }) {
       value: levelDisplayLabel(levelInfo?.label || player.level),
     },
     {
-      emoji: "🏛️",
+      emoji: federationKeys(player.federation).length ? (
+        <FederationLogos
+          federation={player.federation}
+          size={federationKeys(player.federation).length > 1 ? 13 : 22}
+        />
+      ) : (
+        "🏛️"
+      ),
       label: "Fédération",
       value: player.federation && player.federation !== "Aucune" ? player.federation : "Aucune",
     },

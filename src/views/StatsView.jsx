@@ -37,7 +37,7 @@ import { useAppData } from "../context/AppContext";
 import { Card, Badge, Field, inputClass, Modal, Button } from "../components/ui";
 import Icon from "../components/icons/Icon";
 import { AvatarSelfEditor } from "../components/players/AvatarSelfEditor";
-import { FederationLogos } from "../components/players/FederationLogo";
+import { FederationLogos, federationKeys } from "../components/players/FederationLogo";
 import { MyPaymentsModal } from "../components/accounting/MyPaymentsModal";
 import { MyDebtsModal } from "../components/accounting/MyDebtsModal";
 import { RankingHistoryModal } from "../components/players/PlayerRow";
@@ -181,7 +181,7 @@ function NoNemesisCard() {
 // arrondis propres à la tuile, plus de séparateur géré par le parent. Si
 // `onEdit` est fourni, un petit bouton crayon apparaît à droite pour
 // modifier cette préférence.
-function PreferenceRow({ emoji, label, value, logo, onEdit }) {
+function PreferenceRow({ emoji, label, value, onEdit }) {
   return (
     <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-[var(--color-border)]">
       <span className="w-7 h-7 rounded-full bg-[var(--color-surface-2)] flex items-center justify-center text-sm shrink-0">
@@ -191,7 +191,6 @@ function PreferenceRow({ emoji, label, value, logo, onEdit }) {
         <p className="text-[11px] text-[var(--color-text-faint)]">{label}</p>
         <p className="text-sm font-bold truncate">{value}</p>
       </div>
-      {logo}
       {onEdit && (
         <button
           type="button"
@@ -669,13 +668,20 @@ export function StatsView() {
       ),
     },
     {
-      emoji: "🏛️",
+      // Le logo de la fédération remplace l'émoji quand elle est renseignée.
+      emoji: federationKeys(connectedPlayer.federation).length ? (
+        <FederationLogos
+          federation={connectedPlayer.federation}
+          size={federationKeys(connectedPlayer.federation).length > 1 ? 13 : 22}
+        />
+      ) : (
+        "🏛️"
+      ),
       label: "Fédération",
       value:
         connectedPlayer.federation && connectedPlayer.federation !== "Aucune"
           ? connectedPlayer.federation
           : "Aucune",
-      logo: <FederationLogos federation={connectedPlayer.federation} size={20} />,
     },
   ];
 
@@ -978,7 +984,7 @@ export function StatsView() {
         <Card className="p-3 mb-6">
           <div className="grid grid-cols-2 gap-2">
             {preferences.map((p) => (
-              <PreferenceRow key={p.label} emoji={p.emoji} label={p.label} value={p.value} logo={p.logo} />
+              <PreferenceRow key={p.label} emoji={p.emoji} label={p.label} value={p.value} />
             ))}
           </div>
         </Card>
