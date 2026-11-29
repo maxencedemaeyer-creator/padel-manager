@@ -152,8 +152,8 @@ export function PlayersView() {
           le bouton "Ajouter" (admin) reste à droite. */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex flex-col">
-          <h2 className="pm-display font-bold text-xl text-white leading-none">Équipe</h2>
-          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/60 leading-none">
+          <h2 className="pm-display font-bold text-xl text-[var(--color-text)] leading-none">Équipe</h2>
+          <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--color-text-dim)] leading-none">
             Trier par
           </span>
         </div>
@@ -173,7 +173,7 @@ export function PlayersView() {
       <div
         role="group"
         aria-label="Trier les joueurs"
-        className="grid gap-0.5 p-1 mb-4 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm"
+        className="grid gap-0.5 p-1 mb-4 rounded-lg bg-white border border-[#C3CFDC]"
         style={{ gridTemplateColumns: `repeat(${sortOptions.length}, minmax(0, 1fr))` }}
       >
         {sortOptions.map((option) => {
@@ -186,12 +186,12 @@ export function PlayersView() {
               aria-pressed={active}
               aria-label={`Trier par ${option.label}`}
               className={cn(
-                "h-10 px-0 rounded-xl flex flex-col items-center justify-center text-center",
+                "h-10 px-0 rounded-md flex flex-col items-center justify-center text-center",
                 "text-[10px] min-[390px]:text-[11px] sm:text-xs font-semibold leading-[1.15] tracking-tight whitespace-nowrap",
                 "transition-all active:scale-95",
                 active
-                  ? "bg-[var(--color-lime)] text-white shadow-md"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
+                  ? "bg-[var(--color-navy)] text-white"
+                  : "text-[var(--color-text-dim)] hover:bg-[var(--color-surface-2)] hover:text-[var(--color-text)]"
               )}
             >
               {(option.lines || [option.label]).map((line) => (
@@ -242,13 +242,13 @@ export function PlayersView() {
           ) : (
             <>
               <div className="flex items-center justify-between mb-2">
-                <h3 className="pm-display font-bold text-sm text-white">
+                <h3 className="pm-display font-bold text-sm text-[var(--color-text)]">
                   Joueurs occasionnels
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowOccasional(false)}
-                  className="text-xs font-semibold text-white/70 hover:text-white underline decoration-dotted"
+                  className="text-xs font-semibold text-[var(--color-text-dim)] hover:text-[var(--color-text)] underline decoration-dotted"
                 >
                   Masquer
                 </button>

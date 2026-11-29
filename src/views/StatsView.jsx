@@ -683,10 +683,10 @@ export function StatsView() {
           <div className="flex items-center gap-4 min-w-0">
             <AvatarSelfEditor player={connectedPlayer} size={80} />
             <div className="min-w-0">
-              <p className="pm-display font-extrabold text-2xl text-white leading-tight truncate">
+              <p className="pm-display font-extrabold text-2xl text-[var(--color-text)] leading-tight truncate">
                 {getFirstName(connectedPlayer.name)}
               </p>
-              <p className="text-sm text-white/80 mt-1">
+              <p className="text-sm text-[var(--color-text-dim)] mt-1">
                 {/* Tous les rôles de la personne (25/10/2026, étape 3 des
                     rôles), « Membre du club » si elle n'en a aucun. */}
                 {[
@@ -707,7 +707,7 @@ export function StatsView() {
               onClick={() => setShowSettings(true)}
               aria-label="Paramètres de mon profil"
               title="Paramètres"
-              className="p-2.5 rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/20 active:scale-95 transition-all"
+              className="p-2.5 rounded-full bg-white border border-[#C3CFDC] text-[var(--color-text)] hover:bg-[var(--color-surface-2)] active:scale-95 transition-all"
             >
               <Icon.Settings className="w-4 h-4" />
             </button>
@@ -718,7 +718,7 @@ export function StatsView() {
               }}
               aria-label="Déconnexion"
               title="Déconnexion"
-              className="p-2.5 rounded-full bg-white/10 border border-white/20 text-white hover:bg-rose-500/80 hover:border-rose-400 active:scale-95 transition-all"
+              className="p-2.5 rounded-full bg-white border border-[#C3CFDC] text-[var(--color-text)] hover:bg-rose-50 hover:border-rose-300 active:scale-95 transition-all"
             >
               <Icon.Logout className="w-4 h-4" />
             </button>
@@ -765,7 +765,7 @@ export function StatsView() {
             d'efficacité, réduits pour respirer sur la même hauteur. */}
         {(showRanking || myStats.played > 0) && (
           <>
-            <h3 className="pm-display font-bold text-lg text-white mb-3">Statistiques</h3>
+            <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Statistiques</h3>
             <Card className="p-5 mb-6 relative">
               {showRanking && (
                 <button
@@ -936,7 +936,7 @@ export function StatsView() {
                 fétiche, duo gagnant, bête noire), côte à côte sur une ligne */}
             {highlightPeople.length > 0 && (
               <>
-                <h3 className="pm-display font-bold text-lg text-white mb-3">
+                <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">
                   Personnes marquantes
                 </h3>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
@@ -952,7 +952,7 @@ export function StatsView() {
         {/* Préférences du joueur — carte en lecture seule ; se modifient
             désormais depuis le bouton Paramètres (engrenage) en haut de
             l'écran, avec le code PIN. */}
-        <h3 className="pm-display font-bold text-lg text-white mb-3">Préférences du joueur</h3>
+        <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Préférences du joueur</h3>
         <Card className="p-4 mb-6">
           <div className="grid grid-cols-2 gap-2.5">
             {preferences.map((p) => (
@@ -965,7 +965,7 @@ export function StatsView() {
             haut de fichier), code conservé pour réactivation future */}
         {SHOW_HEAD_TO_HEAD && (
           <>
-            <h3 className="pm-display font-bold text-lg text-white mb-3">Face-à-face</h3>
+            <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Face-à-face</h3>
             <Card className="p-4 mb-6">
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <Field label="Joueur 1">
@@ -1026,12 +1026,12 @@ export function StatsView() {
             l'écran des joueurs qui n'ont aucune dette. */}
         {myDebts.total > 0 && (
           <>
-            <h3 className="pm-display font-bold text-lg text-white mb-3">Ce que je dois</h3>
+            <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Ce que je dois</h3>
             <Card className="mb-6 overflow-hidden p-0">
               <button
                 type="button"
                 onClick={() => setShowMyDebts(true)}
-                className="w-full flex items-center gap-4 p-5 text-left hover:bg-white/40 active:bg-white/50 transition-colors"
+                className="w-full flex items-center gap-4 p-5 text-left hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-2)] transition-colors"
               >
                 <span className="w-12 h-12 rounded-full bg-orange-50 flex items-center justify-center shrink-0">
                   <Icon.AlertCircle className="w-5 h-5 text-orange-600" />
@@ -1061,13 +1061,13 @@ export function StatsView() {
         {/* Mes paiements — tout ce que j'ai remboursé à un créancier, quel
             que soit mon propre rôle dans l'app. Clic sur le bloc = liste
             nominative complète (référence du match, montant, créancier). */}
-        <h3 className="pm-display font-bold text-lg text-white mb-3">Mes paiements</h3>
+        <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Mes paiements</h3>
         <Card className="mb-6 overflow-hidden p-0">
           <button
             type="button"
             onClick={() => myPayments.payments.length > 0 && setShowMyPayments(true)}
             disabled={myPayments.payments.length === 0}
-            className="w-full flex items-center gap-4 p-5 text-left disabled:cursor-default hover:bg-white/40 active:bg-white/50 transition-colors disabled:hover:bg-transparent"
+            className="w-full flex items-center gap-4 p-5 text-left disabled:cursor-default hover:bg-[var(--color-surface-2)] active:bg-[var(--color-surface-2)] transition-colors disabled:hover:bg-transparent"
           >
             <span className="w-12 h-12 rounded-full bg-sky-50 flex items-center justify-center shrink-0">
               <Icon.Coin className="w-5 h-5 text-sky-600" />
@@ -1105,7 +1105,7 @@ export function StatsView() {
             Admin). Outil « Liens entre joueurs » sans les confidences. */}
         {perms.accessCoachSection && (
           <div className="mt-8">
-            <h3 className="pm-display font-bold text-lg text-white mb-3">Coach</h3>
+            <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Coach</h3>
             <PlayerLinksCard players={players} matches={matches} countersOnly />
           </div>
         )}

@@ -31,7 +31,7 @@ export function PlayerSlotCard({
   // ne jamais chevaucher le nom du joueur, même sur un écran mobile étroit.
   const slotTag = (
     <div className="flex justify-end mb-1">
-      <span className="px-1.5 py-0.5 rounded-full bg-white/85 border border-white/70 text-[8px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] whitespace-nowrap">
+      <span className="px-1.5 py-0.5 rounded-full bg-white/85 border border-[var(--color-border)] text-[8px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] whitespace-nowrap">
         Team {slotTeam} · {slotSide}
       </span>
     </div>

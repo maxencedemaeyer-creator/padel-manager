@@ -26,7 +26,7 @@ export function ClubRankingBanner({ players, matches }) {
   if (ranked.length === 0) return null;
 
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white shadow-sm p-4 mb-5">
+    <div className="rounded-[10px] bg-[var(--color-blue)] border border-[#1D4ED8] text-white p-4 mb-5">
       <p className="text-sm font-semibold text-white/90 mb-3">
         🏆 Top 5 du club (% de victoires)
       </p>

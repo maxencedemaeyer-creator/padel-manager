@@ -1262,12 +1262,12 @@ function AdminSection({ id, activeId, icon: SectionIcon, title, subtitle, grid =
   return (
     <section id={id} className="mb-8 scroll-mt-4">
       <div className="flex items-center gap-2.5 mb-3">
-        <span className="w-9 h-9 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0">
+        <span className="w-9 h-9 rounded-lg bg-[var(--color-navy)] text-white flex items-center justify-center shrink-0">
           <SectionIcon className="w-4.5 h-4.5" />
         </span>
         <div className="min-w-0">
-          <h3 className="pm-display font-bold text-base text-white leading-tight">{title}</h3>
-          {subtitle && <p className="text-[11px] text-white/70">{subtitle}</p>}
+          <h3 className="pm-display font-bold text-base text-[var(--color-text)] leading-tight">{title}</h3>
+          {subtitle && <p className="text-[11px] text-[var(--color-text-dim)]">{subtitle}</p>}
         </div>
       </div>
       <div
@@ -1352,7 +1352,7 @@ export function AdminView() {
   return (
     <div className="px-4 pt-4 pb-28 max-w-3xl mx-auto">
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
-        <h2 className="pm-display font-bold text-xl text-white">Administration</h2>
+        <h2 className="pm-display font-bold text-xl text-[var(--color-text)]">Administration</h2>
         {maintenanceEnabled && (
           <button
             type="button"
@@ -1370,13 +1370,13 @@ export function AdminView() {
         {stats.map((s) => (
           <div
             key={s.label}
-            className="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl bg-white/10 text-white"
+            className="flex flex-col items-center justify-center py-1.5 px-1 rounded-lg bg-white border border-[var(--color-border)] text-[var(--color-text)]"
           >
             <span className="flex items-center gap-1">
               <s.icon className="w-3 h-3 opacity-70" />
               <span className="pm-display text-sm font-bold leading-none">{s.value}</span>
             </span>
-            <span className="text-[10px] text-white/70 mt-0.5 leading-none whitespace-nowrap">
+            <span className="text-[10px] text-[var(--color-text-dim)] mt-0.5 leading-none whitespace-nowrap">
               {s.label}
             </span>
           </div>
@@ -1396,11 +1396,11 @@ export function AdminView() {
               onClick={() => goTo(sec.id)}
               aria-pressed={isActive}
               className={cn(
-                "min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-2xl text-[11px] leading-none font-semibold transition-all",
-                "sm:flex-row sm:gap-1.5 sm:px-3.5 sm:rounded-full sm:text-xs",
+                "min-w-0 flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-lg text-[11px] leading-none font-semibold transition-all",
+                "sm:flex-row sm:gap-1.5 sm:px-3.5 sm:rounded-lg sm:text-xs",
                 isActive
-                  ? "bg-white text-[#4361EE] shadow-md"
-                  : "bg-white/15 hover:bg-white/25 text-white"
+                  ? "bg-[var(--color-navy)] text-white"
+                  : "bg-white border border-[#C3CFDC] hover:bg-[var(--color-surface-2)] text-[var(--color-text)]"
               )}
             >
               <sec.icon className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />

@@ -217,7 +217,7 @@ export function MyMatchSummary({ now }) {
   }
 
   return (
-    <div className="relative rounded-2xl bg-gradient-to-br from-sky-600 to-indigo-700 text-white shadow-sm p-4 mb-5">
+    <div className="relative rounded-[10px] bg-[var(--color-blue)] border border-[#1D4ED8] text-white p-4 mb-5">
       {/* Boutons ronds en haut à droite du bloc : "matchs à reprogrammer"
           (admin/créancier, si besoin) et, pour l'admin uniquement, la
           clochette des désinscriptions tardives (déplacée ici le 19/10/2026

@@ -29,7 +29,7 @@ export function AvatarSelfEditor({ player, size = 80 }) {
   return (
     <>
       <div className="relative shrink-0" style={{ width: size, height: size }}>
-        <PlayerAvatar player={player} size={size} className="border-2 border-white/40" />
+        <PlayerAvatar player={player} size={size} className="border-2 border-[var(--color-border)]" />
         <button
           type="button"
           onClick={() => setOpen(true)}

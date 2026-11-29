@@ -36,6 +36,9 @@ const AUTH_DARK_VARS = {
   "--color-text-dim": "rgba(255,255,255,0.65)",
   "--color-text-faint": "rgba(255,255,255,0.45)",
   "--color-border": "rgba(255,255,255,0.14)",
+  // Design "C" : sur fond bleu nuit, l'accent est un bleu plus clair.
+  "--color-lime": "#3B82F6",
+  "--color-lime-dim": "#2563EB",
 };
 
 export function PlayerTile({ player, onClick }) {
@@ -445,7 +448,7 @@ export function AuthGate({ children }) {
   // sur le clavier PIN, qui gardent leur mise en page centrée d'origine.
   // (02/11/2026) Fond bleu foncé « pm-app », identique à l'app connectée.
   return (
-    <div className="pm-root pm-app min-h-screen flex flex-col" style={AUTH_DARK_VARS}>
+    <div className="pm-root pm-app pm-auth min-h-screen flex flex-col" style={AUTH_DARK_VARS}>
       {/* Écran de connexion prêt : fin de l'écran d'ouverture (effet de zoom). */}
       <SplashDone />
       <div className="flex-1 flex flex-col items-center justify-center px-5 py-10">

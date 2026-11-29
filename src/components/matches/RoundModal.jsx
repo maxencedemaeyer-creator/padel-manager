@@ -397,7 +397,7 @@ export function RoundModal({
                   : "border-dashed border-[var(--color-border)] bg-white/25 text-[var(--color-text-faint)] hover:border-sky-300"
               )}
             >
-              <span className="self-end px-1.5 py-0.5 rounded-full bg-white/85 border border-white/70 text-[8px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] whitespace-nowrap mb-1">
+              <span className="self-end px-1.5 py-0.5 rounded-full bg-white/85 border border-[var(--color-border)] text-[8px] font-bold uppercase tracking-wide text-[var(--color-text-faint)] whitespace-nowrap mb-1">
                 Team {def.team} · {def.side}
               </span>
               <span className="flex-1 flex items-center justify-center gap-1 text-sm font-semibold text-center">

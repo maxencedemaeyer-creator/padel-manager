@@ -67,7 +67,7 @@ export function PartnerChoiceCard({ sessionToken }) {
 
   return (
     <>
-      <h3 className="pm-display font-bold text-lg text-white mb-3">Choix de partenaire</h3>
+      <h3 className="pm-display font-bold text-lg text-[var(--color-text)] mb-3">Choix de partenaire</h3>
       <Card className="mb-6 p-5">
         <p className="text-xs text-[var(--color-text-dim)] mb-3">
           N'hésite pas à changer ce paramètre en cours de saison selon tes envies.

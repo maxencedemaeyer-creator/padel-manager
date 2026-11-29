@@ -8,17 +8,17 @@ import Icon from "../icons/Icon";
 
 export function Badge({ children, tone = "neutral", className = "" }) {
   const tones = {
-    neutral: "bg-white/60 text-[var(--color-text-dim)] border-white/70",
-    paid: "bg-emerald-100/70 text-emerald-700 border-emerald-200/60",
-    unpaid: "bg-orange-100/70 text-orange-700 border-orange-200/60",
-    lime: "bg-teal-100/70 text-teal-700 border-teal-200/60",
-    blue: "bg-sky-100/70 text-sky-700 border-sky-200/60",
-    danger: "bg-rose-100/70 text-rose-600 border-rose-200/60",
+    neutral: "bg-[var(--color-surface-2)] text-[var(--color-text-dim)] border-[var(--color-border)]",
+    paid: "bg-[#E1F6EA] text-[#0A7A3D] border-[#B7E6C9]",
+    unpaid: "bg-[#FFF3D6] text-[#8A5A00] border-[#F0DBA0]",
+    lime: "bg-[#E0ECFF] text-[#1D4ED8] border-[#BCD3FA]",
+    blue: "bg-[#E0F2FE] text-[#0369A1] border-[#B9E0F7]",
+    danger: "bg-[#FEE4E2] text-[#B42318] border-[#F7BDB8]",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap",
+        "inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold border whitespace-nowrap",
         tones[tone],
         className
       )}
@@ -31,16 +31,16 @@ export function Badge({ children, tone = "neutral", className = "" }) {
 export function Button({ children, variant = "primary", className = "", ...rest }) {
   const variants = {
     primary:
-      "bg-[var(--color-lime)] text-white hover:brightness-105 active:scale-[0.98] shadow-[0_8px_20px_-6px_rgba(63,164,124,0.5)]",
+      "bg-[var(--color-lime)] border border-[var(--color-lime)] text-white hover:bg-[var(--color-lime-dim)] active:scale-[0.98]",
     secondary:
-      "bg-white/90 text-[var(--color-text)] border border-white/70 hover:bg-white active:scale-[0.98] shadow-sm",
+      "bg-white text-[var(--color-text)] border border-[#C3CFDC] hover:bg-[var(--color-surface-2)] active:scale-[0.98]",
     ghost: "text-[var(--color-text-dim)] hover:text-[var(--color-text)]",
-    danger: "bg-rose-100/70 text-rose-700 border border-rose-200/60",
+    danger: "bg-[#FEE4E2] text-[#B42318] border border-[#F7BDB8]",
   };
   return (
     <button
       className={cn(
-        "px-4 py-3 rounded-2xl font-semibold text-sm transition-all disabled:opacity-40 disabled:pointer-events-none",
+        "px-4 py-3 rounded-lg font-semibold text-sm transition-all disabled:opacity-40 disabled:pointer-events-none",
         variants[variant],
         className
       )}
@@ -55,7 +55,7 @@ export function Card({ children, className = "" }) {
   return (
     <div
       className={cn(
-        "bg-white/90 border border-white/70 rounded-[26px] shadow-[0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+        "bg-white border border-[var(--color-border)] rounded-[10px]",
         className
       )}
     >
@@ -70,26 +70,26 @@ export function Modal({ title, onClose, children, footer, wide = false }) {
     // "pm-modal-h" (voir src/index.css) gardent la fenêtre dans la zone
     // VRAIMENT visible de l'écran (barre d'adresse Safari/Chrome, encoche,
     // barre d'accueil de l'iPhone) : les boutons du bas restent accessibles.
-    <div className="pm-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto overscroll-contain pm-fade">
+    <div className="pm-modal-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F2A47]/60 overflow-y-auto overscroll-contain pm-fade">
       <div
         className={cn(
-          "pm-modal-h relative w-full flex flex-col bg-white/80 backdrop-blur-2xl backdrop-saturate-150 border border-white/60 rounded-[28px] shadow-2xl overflow-hidden pm-rise",
+          "pm-modal-h relative w-full flex flex-col bg-white border border-[var(--color-border)] rounded-xl shadow-2xl overflow-hidden pm-rise",
           wide ? "max-w-lg" : "max-w-sm"
         )}
       >
-        <div className="p-4 border-b border-white/50 flex justify-between items-center bg-white/70 shrink-0">
+        <div className="p-4 border-b border-[var(--color-border)] flex justify-between items-center bg-[var(--color-surface-2)] shrink-0">
           <h3 className="pm-display font-bold text-lg text-[var(--color-text)]">{title}</h3>
           <button
             onClick={onClose}
             aria-label="Fermer"
-            className="p-2.5 rounded-full bg-white/70 border border-white/70 text-[var(--color-text-dim)] hover:text-[var(--color-text)] shrink-0"
+            className="p-2.5 rounded-full bg-white border border-[#C3CFDC] text-[var(--color-text-dim)] hover:text-[var(--color-text)] shrink-0"
           >
             <Icon.X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-4 overflow-y-auto space-y-3 flex-1 pm-scroll-visible">{children}</div>
         {footer && (
-          <div className="p-4 border-t border-white/50 bg-white/70 flex justify-end gap-2 shrink-0">
+          <div className="p-4 border-t border-[var(--color-border)] bg-[var(--color-surface-2)] flex justify-end gap-2 shrink-0">
             {footer}
           </div>
         )}
@@ -114,7 +114,7 @@ export function Field({ label, children }) {
 }
 
 export const inputClass =
-  "w-full px-4 py-3 rounded-2xl bg-white/85 border border-white/70 text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-blue)]/40 focus:ring-4 focus:ring-[var(--color-blue)]/10 transition-shadow text-sm";
+  "w-full px-4 py-3 rounded-lg bg-white border border-[#C3CFDC] text-[var(--color-text)] placeholder-[var(--color-text-faint)] focus:outline-none focus:border-[var(--color-blue)]/40 focus:ring-4 focus:ring-[var(--color-blue)]/10 transition-shadow text-sm";
 
 export function Spinner() {
   return (
@@ -174,7 +174,7 @@ export function Switch({ checked = false, onChange, disabled = false }) {
       onClick={() => onChange && onChange(!checked)}
       className={cn(
         "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-200 disabled:opacity-50",
-        checked ? "bg-[var(--color-lime)]" : "bg-black/15"
+        checked ? "bg-[var(--color-lime)]" : "bg-[#C3CFDC]"
       )}
     >
       <span
@@ -189,8 +189,8 @@ export function Switch({ checked = false, onChange, disabled = false }) {
 
 export function EmptyState({ icon, title, subtitle }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-white/85 border border-white/60 rounded-[26px] shadow-sm">
-      <div className="w-14 h-14 rounded-2xl bg-white/60 border border-white/70 flex items-center justify-center mb-4 text-[var(--color-text-faint)]">
+    <div className="flex flex-col items-center justify-center text-center py-14 px-6 bg-white border border-[var(--color-border)] rounded-[10px]">
+      <div className="w-14 h-14 rounded-xl bg-[var(--color-surface-2)] border border-[var(--color-border)] flex items-center justify-center mb-4 text-[var(--color-text-faint)]">
         {icon}
       </div>
       <p className="font-semibold text-[var(--color-text)] mb-1">{title}</p>

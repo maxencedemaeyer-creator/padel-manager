@@ -177,7 +177,7 @@ export function MatchesView() {
 
       {lastGroup.length > 0 && (
         <div className="mb-6">
-          <h3 className="font-semibold text-sm text-white mb-2">
+          <h3 className="font-bold text-sm text-[var(--color-text)] mb-2">
             Dernier match joué
           </h3>
           <div className="flex flex-col gap-3">
@@ -193,10 +193,10 @@ export function MatchesView() {
 
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-sm text-white">
+          <h3 className="font-bold text-sm text-[var(--color-text)]">
             Prochains matchs
           </h3>
-          <div className="flex bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full p-1">
+          <div className="flex bg-white border border-[#C3CFDC] rounded-lg p-0.5">
             {[
               ["upcoming", "À venir"],
               ["done", "Terminés"],
@@ -205,9 +205,9 @@ export function MatchesView() {
                 key={id}
                 onClick={() => handleFilterChange(id)}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-semibold transition-all",
+                  "px-3 py-1.5 rounded-md text-xs font-semibold transition-all",
                   filter === id
-                    ? "bg-sky-200 text-sky-900"
+                    ? "bg-[var(--color-navy)] text-white"
                     : "text-[var(--color-text-dim)]"
                 )}
               >
@@ -292,7 +292,7 @@ export function MatchesView() {
 
       {visibleTbdMatches.length > 0 && (
         <div id="matchs-a-reprogrammer" className="mb-6 scroll-mt-4">
-          <h3 className="font-semibold text-sm text-white mb-1">
+          <h3 className="font-bold text-sm text-[var(--color-text)] mb-1">
             Matchs à reprogrammer
           </h3>
           <p className="text-xs text-[var(--color-text-faint)] mb-2">

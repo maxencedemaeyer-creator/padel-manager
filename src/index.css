@@ -1,8 +1,22 @@
 /* 1. TOUJOURS les imports d'URL externes (ex: Google Fonts) tout en haut */
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
 
 /* 2. L'import de Tailwind CSS juste après */
 @import "tailwindcss";
+
+/* Design "C" : coins moins arrondis et ombres plates sur tout le site (les
+   classes rounded-xl/2xl/3xl et shadow-* existantes prennent ces valeurs). */
+@theme {
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
+  --shadow-sm: 0 1px 2px rgba(15, 42, 71, 0.06);
+  --shadow-md: 0 1px 3px rgba(15, 42, 71, 0.1);
+  --shadow-lg: 0 2px 8px rgba(15, 42, 71, 0.12);
+  --shadow-xl: 0 4px 14px rgba(15, 42, 71, 0.14);
+  --shadow-2xl: 0 8px 28px rgba(15, 42, 71, 0.26);
+}
 
 /* 3. Vos variables et votre CSS personnalisés en dessous */
 /* ─────────────────────────────────────────────────────────────────────────
@@ -13,26 +27,29 @@
    ───────────────────────────────────────────────────────────────────────── */
 
 :root{
-  --color-bg: #EEF2FB;
-  --color-wash-lime: rgba(111,169,138,0.16);
-  --color-wash-blue: rgba(67,97,238,0.14);
+  --color-bg: #EEF2F6;
+  --color-wash-lime: transparent;
+  --color-wash-blue: transparent;
   --color-glass: rgba(255,255,255,0.55);
   --color-glass-strong: rgba(255,255,255,0.75);
   --color-glass-border: rgba(255,255,255,0.85);
   --color-nav: #FFFFFF;
   --color-surface: #FFFFFF;
-  --color-surface-2: #F2F5FB;
-  --color-border: #E3E8F5;
-  --color-text: #14213D;
-  --color-text-dim: #5C6B8A;
-  --color-text-faint: #93A0BC;
-  --color-lime: #3FA47C;
-  --color-lime-dim: #2F8A66;
-  --color-blue: #4361EE;
+  --color-surface-2: #F6F8FB;
+  --color-border: #D5DDE7;
+  --color-text: #1B2733;
+  --color-text-dim: #5B6B7D;
+  --color-text-faint: #8A98A8;
+  /* Design "C" : le token historique "lime" devient le bleu d'action. */
+  --color-lime: #2563EB;
+  --color-lime-dim: #1D4ED8;
+  --color-blue: #2563EB;
+  --color-navy: #0F2A47;
+  --color-sky: #38BDF8;
   --color-paid: #22B378;
   --color-unpaid: #F5934A;
   --color-danger: #F87171;
-  --font-display: 'Manrope', sans-serif;
+  --font-display: 'Inter', sans-serif;
   --font-body: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
 }
@@ -51,7 +68,7 @@ html, body{
   /* (19/10/2026) Bleu foncé derrière toute l'app : sur iPhone (app sur
      l'écran d'accueil), plus de bande blanche en haut, en bas, ni quand on
      tire la page vers le haut/bas. */
-  background-color: #14334F;
+  background-color: #EEF2F6;
 }
 #root{
   overflow-x: hidden;
@@ -60,10 +77,7 @@ html, body{
 
 .pm-root{
   font-family: var(--font-body);
-  background:
-    radial-gradient(circle at 12% 0%, var(--color-wash-lime), transparent 42%),
-    radial-gradient(circle at 100% 18%, var(--color-wash-blue), transparent 48%),
-    var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-text);
   min-height: 100vh;
   min-height: 100dvh; /* hauteur réellement visible (barre d'adresse comprise) */
@@ -83,16 +97,15 @@ html, body{
    garder de la profondeur. L'écran de connexion garde son fond clair.
    Le Game Center garde son propre fond "néon". */
 .pm-root.pm-app{
-  --color-bg: #14334F;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(63,164,124,0.18), transparent 42%),
-    radial-gradient(circle at 100% 18%, rgba(67,97,238,0.22), transparent 48%),
-    #14334F;
+  --color-bg: #EEF2F6;
+  background: #EEF2F6;
   /* iPhone avec barre d'accueil (le petit trait en bas) : on ajoute sa
      hauteur sous le contenu, pour que la dernière carte de chaque onglet
      ne soit jamais cachée derrière la barre de navigation. 0 ailleurs. */
   padding-bottom: env(safe-area-inset-bottom);
 }
+/* Écran de connexion : reste sur fond bleu nuit (textes blancs). */
+.pm-root.pm-app.pm-auth{ --color-bg: #0F2A47; background: #0F2A47; }
 .pm-root *{ font-family: inherit; }
 .pm-display{ font-family: var(--font-display); letter-spacing: -0.02em; }
 .pm-mono{ font-family: var(--font-mono); }
