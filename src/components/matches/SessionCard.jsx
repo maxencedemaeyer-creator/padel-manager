@@ -374,7 +374,7 @@ export function SessionCard({ sessionMatches, now }) {
   );
   return (
     <Card className="p-4 pm-rise">
-      <div className={cn("flex items-baseline justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
+      <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
           <p className="pm-display font-bold text-base">
             {formatDateFR(first.date)} · {formatTimeFR(first.time)}
