@@ -350,14 +350,17 @@ function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
   );
 }
 
-// Carte teintée dans la couleur de la réponse du joueur connecté (fond un peu
-// plus marqué qu'un pastel + contour de la même couleur). Vide tant qu'il n'a
-// pas répondu : la carte garde alors son aspect normal.
+// Carte blanche avec un liseré de 5 px à gauche dans la couleur de la réponse
+// du joueur connecté, et une bordure fine de la même famille (pas de fond
+// teinté : rien de flashy). Vide tant qu'il n'a pas répondu : la carte garde
+// alors son aspect normal. Le liseré est une ombre interne ; l'ombre portée
+// habituelle de la carte est rappelée pour ne pas la perdre. Classes écrites
+// en entier (Tailwind ne détecte pas les chaînes construites).
 const ANSWERED_CARD_CLASS = {
-  present: "!bg-emerald-100 !border-emerald-400 ring-1 ring-inset ring-emerald-400",
-  absent: "!bg-rose-100 !border-rose-400 ring-1 ring-inset ring-rose-400",
-  unknown: "!bg-amber-100 !border-amber-400 ring-1 ring-inset ring-amber-400",
-  [RESERVE_STATUS]: "!bg-violet-100 !border-violet-400 ring-1 ring-inset ring-violet-400",
+  present: "!bg-white !border-[#d9efe6] !pl-5 !shadow-[inset_5px_0_0_#10b981,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  absent: "!bg-white !border-[#f6dde1] !pl-5 !shadow-[inset_5px_0_0_#f43f5e,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  unknown: "!bg-white !border-[#f4e8c6] !pl-5 !shadow-[inset_5px_0_0_#f59e0b,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  [RESERVE_STATUS]: "!bg-white !border-[#e4def8] !pl-5 !shadow-[inset_5px_0_0_#8b5cf6,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
 };
 
 // Émojis de fête collés à l'heure (même ligne, jamais coupés au milieu).
