@@ -235,9 +235,6 @@ export function MatchesView() {
             }
           />
         ) : (
-          {/* Ordinateur / tablette en paysage (lg+) : grille de cartes moins
-              larges au lieu d'une pile de blocs étirés sur toute la largeur.
-              items-start : déplier une carte n'étire pas ses voisines. */}
           <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
             {filter === "upcoming" && nextSessions.map((session) => {
               const key = `next|${session[0].date}|${session[0].time}`;
