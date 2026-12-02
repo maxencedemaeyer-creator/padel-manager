@@ -216,7 +216,7 @@ export function PlayersView() {
               PlayerRow n'utilise plus une grille CSS à colonnes fixes (voir
               PlayerRow.jsx), ces libellés ("Niv. Main Côté") n'avaient donc
               plus rien à quoi s'aligner sur mobile. */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3">
             {sorted.map((p) => (
               <PlayerRow
                 key={p.id}
@@ -253,7 +253,7 @@ export function PlayersView() {
                   Masquer
                 </button>
               </div>
-              <div className="flex flex-col gap-2">
+              <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:gap-3">
                 {occasionalPlayers.map((p) => (
                   <PlayerRow
                     key={p.id}

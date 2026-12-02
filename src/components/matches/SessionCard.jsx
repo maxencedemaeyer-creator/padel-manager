@@ -445,7 +445,7 @@ export function SessionCard({ sessionMatches, now }) {
       {canPrepare && prepExpanded && <AdminSessionBar sessionMatches={sessionMatches} />}
 
       {showCourts && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-4">
           {sessionMatches.map((m) => (
             <CourtPanel key={m.id} match={m} now={now} />
           ))}

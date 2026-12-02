@@ -235,7 +235,10 @@ export function MatchesView() {
             }
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          {/* Ordinateur / tablette en paysage (lg+) : grille de cartes moins
+              larges au lieu d'une pile de blocs étirés sur toute la largeur.
+              items-start : déplier une carte n'étire pas ses voisines. */}
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
             {filter === "upcoming" && nextSessions.map((session) => {
               const key = `next|${session[0].date}|${session[0].time}`;
               // La disposition du terrain (qui joue où) ne s'affiche plus
@@ -277,7 +280,7 @@ export function MatchesView() {
                 onClick={() =>
                   setRestOfSeasonVisibleCount((c) => c + REST_OF_SEASON_PAGE_SIZE)
                 }
-                className="w-full py-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-sm font-semibold text-[var(--color-text-dim)] hover:border-[var(--color-lime)]/50 active:scale-[0.98] transition-all"
+                className="w-full lg:col-span-full py-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-sm font-semibold text-[var(--color-text-dim)] hover:border-[var(--color-lime)]/50 active:scale-[0.98] transition-all"
               >
                 Charger plus ({remainingOtherSessionsCount} restant
                 {remainingOtherSessionsCount > 1 ? "s" : ""})
