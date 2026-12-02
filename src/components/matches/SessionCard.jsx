@@ -19,7 +19,7 @@ import Icon from "../icons/Icon";
 import { Card, Badge, Modal } from "../ui";
 import { CourtPanel } from "./CourtPanel";
 import FestiveDecor from "./FestiveDecor";
-import { getFestiveTheme } from "../../lib/festiveThemes";
+import { getFestiveTheme, FESTIVE_EMOJIS } from "../../lib/festiveThemes";
 import { EditMatchDateTimeModal, CourtSettingsMenu, DeleteMatchConfirmModal } from "./MatchSettingsModals";
 import { EndMatchModal } from "./EndMatchModal";
 import { RoundModal, deleteRoundAndRanking } from "./RoundModal";
@@ -360,6 +360,15 @@ const ANSWERED_CARD_CLASS = {
   [RESERVE_STATUS]: "!bg-violet-100 !border-violet-400 ring-1 ring-inset ring-violet-400",
 };
 
+// Émojis de fête collés à l'heure (même ligne, jamais coupés au milieu).
+function FestiveEmojis({ theme }) {
+  return (
+    <span aria-hidden="true" className="ml-1.5 whitespace-nowrap text-[0.9em] tracking-normal">
+      {FESTIVE_EMOJIS[theme]}
+    </span>
+  );
+}
+
 function useAnsweredCardClass(sessionMatches) {
   const { players, connectedPlayer } = useAppData();
   const status = getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id];
@@ -401,6 +410,7 @@ export function SessionCard({ sessionMatches, now }) {
         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
           <p className="pm-display font-bold text-base">
             {formatDateFR(first.date)} · {formatTimeFR(first.time)}
+            {festive && <FestiveEmojis theme={festive} />}
           </p>
           {published && !canPrepare && (
             <span className="text-[11px] font-semibold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full shrink-0">
@@ -472,6 +482,7 @@ function AvailabilityOnlyCard({ sessionMatches }) {
       <div className="flex items-center justify-between gap-2 mb-3">
         <p className="pm-display font-bold text-base">
           {formatDateFR(first.date)} · {formatTimeFR(first.time)}
+          {festive && <FestiveEmojis theme={festive} />}
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           {hasAnswered ? (

@@ -1,70 +1,17 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Décor festif d'une carte de match (Noël, Nouvel an).
+// Décor festif d'une carte de match (Noël, Nouvel an) : uniquement l'animation
+// à l'intérieur de la carte, neige (Noël) ou confettis + petit feu d'artifice
+// (Nouvel an). Les émojis à côté de l'heure sont ajoutés par les cartes
+// (voir FESTIVE_EMOJIS dans lib/festiveThemes.js).
 //
-// - Entièrement DANS la carte : il ne change jamais sa hauteur ni les couleurs
-//   de fond / contour liées à la réponse du joueur.
-// - Cadre intérieur SVG (contour rayé rouge et blanc + houx pour Noël, double
-//   filet or + étincelles pour le Nouvel an), posé au-dessus du fond mais sans
-//   toucher au contour de réponse de la carte.
-// - Animation (neige ou confettis + feu d'artifice) dessinée sur un canvas
-//   placé DERRIÈRE le texte (z-index négatif, la carte doit être `isolate`).
-// - L'animation se met en pause hors écran et reste statique si le téléphone
-//   a activé « Réduire les animations ».
+// - Dessinée sur un canvas placé DERRIÈRE le texte (z-index négatif : la carte
+//   doit être `relative isolate`). Ne change ni la taille de la carte ni les
+//   couleurs de fond / contour liées à la réponse du joueur.
+// - Se met en pause hors écran et reste statique si le téléphone a activé
+//   « Réduire les animations ».
 // Usage : <Card className="relative isolate …"><FestiveDecor theme="noel" /> …</Card>
 // ─────────────────────────────────────────────────────────────────────────
-import { useEffect, useId, useRef } from "react";
-
-// Rayon des coins de la carte (Card : rounded-[26px]).
-const R = 26;
-
-// ── Briques de dessin des cadres ───────────────────────────────────────────
-const ring = (w, h, i, sw, stroke) =>
-  `<rect x="${i + sw / 2}" y="${i + sw / 2}" width="${w - 2 * i - sw}" height="${h - 2 * i - sw}" rx="${Math.max(2, R - i - sw / 2)}" fill="none" stroke="${stroke}" stroke-width="${sw}"/>`;
-
-const hair = (w, h, i, color, op) =>
-  `<rect x="${i}" y="${i}" width="${w - 2 * i}" height="${h - 2 * i}" rx="${R - i}" fill="none" stroke="${color}" stroke-width=".9" opacity="${op}"/>`;
-
-const sparkle = (x, y, sz, fill) =>
-  `<path transform="translate(${x} ${y}) scale(${sz})" d="M0 -6 Q0.6 -0.6 6 0 Q0.6 0.6 0 6 Q-0.6 0.6 -6 0 Q-0.6 -0.6 0 -6Z" fill="${fill}" stroke="#9a6f10" stroke-width=".5"/>`;
-
-// Petit houx (2 feuilles + 3 baies) centré sur le bord haut.
-function sprig(cx, y) {
-  const leaf = "M0 0 C4 -4 10 -3.5 12 0.5 C8 3.5 3 3.5 0 0Z";
-  return (
-    `<g transform="translate(${cx} ${y})">` +
-    `<g fill="#2b7a3f" stroke="#1d4a28" stroke-width=".5"><path d="${leaf}" transform="rotate(12)"/><path d="${leaf}" transform="scale(-1 1) rotate(12)"/></g>` +
-    `<circle cx="-2.4" cy="1.2" r="2.1" fill="#d4162c"/><circle cx="2.4" cy="1.2" r="2.1" fill="#d4162c"/><circle cx="0" cy="3.4" r="2.1" fill="#b30d28"/>` +
-    `<circle cx="-3" cy=".5" r=".6" fill="#fff" opacity=".8"/><circle cx="1.8" cy=".5" r=".6" fill="#fff" opacity=".8"/><circle cx="-.6" cy="2.7" r=".6" fill="#fff" opacity=".8"/>` +
-    `</g>`
-  );
-}
-
-// Noël : contour rayé rouge / blanc (sucre d'orge) + houx en haut au centre.
-function noelFrame(w, h, u) {
-  return (
-    `<defs><pattern id="${u}" width="14" height="20" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">` +
-    `<rect x="0" y="0" width="7" height="20" fill="#d7263d"/><rect x="7" y="0" width="7" height="20" fill="#ffffff"/></pattern></defs>` +
-    ring(w, h, 3, 5, `url(#${u})`) +
-    hair(w, h, 3, "#b30d28", 0.8) +
-    hair(w, h, 8, "#b30d28", 0.8) +
-    sprig(w / 2, 4.5)
-  );
-}
-
-// Nouvel an : double filet or + étincelles dans les coins.
-function nouvelanFrame(w, h, u) {
-  return (
-    `<defs><linearGradient id="${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8b931"/><stop offset=".3" stop-color="#fff1a8"/><stop offset=".6" stop-color="#e8b931"/><stop offset="1" stop-color="#b8891a"/></linearGradient></defs>` +
-    ring(w, h, 3, 3.2, `url(#${u})`) +
-    hair(w, h, 9, "#e8b931", 0.8) +
-    sparkle(13, 13, 1.05, "#f2c94c") +
-    sparkle(w - 13, 13, 1.05, "#f2c94c") +
-    sparkle(13, h - 13, 1.05, "#f2c94c") +
-    sparkle(w - 13, h - 13, 1.05, "#f2c94c")
-  );
-}
-
-const FRAMES = { noel: noelFrame, nouvelan: nouvelanFrame };
+import { useEffect, useRef } from "react";
 
 // ── Animation canvas : neige (Noël) ou confettis + feu d'artifice (Nouvel an) ──
 const PARTY_COLORS = ["#ffc21a", "#ff3d7f", "#2db4ff", "#7c5cff", "#2fd47a", "#ff8a1f"];
@@ -269,52 +216,18 @@ function startFx(canvas, kind) {
 
 export default function FestiveDecor({ theme }) {
   const canvasRef = useRef(null);
-  const svgRef = useRef(null);
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
-  const frame = FRAMES[theme];
+  const known = theme === "noel" || theme === "nouvelan";
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !frame) return undefined;
+    if (!canvas || !known) return undefined;
     return startFx(canvas, theme === "noel" ? "snow" : "party");
-  }, [theme, frame]);
+  }, [theme, known]);
 
-  useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg || !frame) return undefined;
-    const paint = () => {
-      const r = svg.getBoundingClientRect();
-      const w = Math.round(r.width);
-      const h = Math.round(r.height);
-      if (!w || !h) return;
-      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
-      svg.innerHTML = frame(w, h, `fx${uid}`);
-    };
-    paint();
-    if (typeof ResizeObserver !== "function") return undefined;
-    let timer;
-    const ro = new ResizeObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(paint, 60);
-    });
-    ro.observe(svg);
-    return () => {
-      clearTimeout(timer);
-      ro.disconnect();
-    };
-  }, [theme, frame, uid]);
-
-  if (!frame) return null;
+  if (!known) return null;
   return (
-    <>
-      <div aria-hidden="true" className="absolute inset-0 -z-10 rounded-[26px] overflow-hidden pointer-events-none">
-        <canvas ref={canvasRef} className="block w-full h-full" />
-      </div>
-      <svg
-        ref={svgRef}
-        aria-hidden="true"
-        className="absolute inset-0 z-[2] w-full h-full rounded-[26px] pointer-events-none"
-      />
-    </>
+    <div aria-hidden="true" className="absolute inset-0 -z-10 rounded-[26px] overflow-hidden pointer-events-none">
+      <canvas ref={canvasRef} className="block w-full h-full" />
+    </div>
   );
 }
