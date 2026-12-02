@@ -378,14 +378,16 @@ function useAnsweredCardClass(sessionMatches) {
   return ANSWERED_CARD_CLASS[status] || "";
 }
 
-export function SessionCard({ sessionMatches, now }) {
+// `defaultExpanded` : ouvre d'emblée le volet de préparation (utilisé par la
+// fenêtre « Gérer » des matchs terminés, voir AvailabilitySessionCard).
+export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
   const { perms } = useAppData();
   // Admin : la flèche en haut à droite déplie / replie la grille des
   // terrains et le bandeau de gestion (repliés par défaut = carte compacte et plus légère). Simple état
   // d'affichage LOCAL (aucune écriture Firestore) : sans effet sur ce que
   // voient les joueurs. Le bandeau des 5 boutons est dans ce volet dépliant
   // (le laisser toujours visible chargeait trop l'écran — retour de Max).
-  const [prepExpanded, setPrepExpanded] = useState(false);
+  const [prepExpanded, setPrepExpanded] = useState(defaultExpanded);
   const first = sessionMatches[0];
   const published = isCompositionPublished(sessionMatches);
   // Le coach prépare seulement les sessions pas encore terminées (les
@@ -521,8 +523,12 @@ function AvailabilityOnlyCard({ sessionMatches }) {
 //   boutons de présence, le match ayant déjà commencé) — un clic dessus
 //   ouvre une petite fenêtre montrant, elle aussi, le score.
 export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, now }) {
-  const { connectedPlayer } = useAppData();
+  const { connectedPlayer, perms } = useAppData();
   const [showResult, setShowResult] = useState(false);
+  const [showManage, setShowManage] = useState(false);
+  // Admin / coach : mêmes cartes que les joueurs dans « Terminés », plus un
+  // bouton ⚙️ qui ouvre la carte de gestion complète (inchangée).
+  const isStaff = perms.seeUnpublishedComposition;
   const first = sessionMatches[0];
 
   if (restOfSeason) {
@@ -540,11 +546,29 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
       (m.participants || []).some((p) => p.playerId === connectedPlayer?.id)
     );
 
-    if (isFinished && participated) {
+    if (isFinished && (participated || isStaff)) {
       return (
         <Card className="p-4 pm-rise">
-          <div className="mb-2.5">{dateLine}</div>
+          <div className="mb-2.5 flex items-start justify-between gap-2">
+            {dateLine}
+            {isStaff && (
+              <button
+                type="button"
+                onClick={() => setShowManage(true)}
+                aria-label="Gérer le match"
+                title="Gérer le match"
+                className="p-1.5 rounded-full bg-white border border-[var(--color-border)] text-[var(--color-text-dim)] hover:border-sky-300 hover:text-sky-700 active:scale-95 transition-all shrink-0"
+              >
+                <Icon.Settings className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
           <MatchResultBlock sessionMatches={sessionMatches} compact />
+          {showManage && (
+            <Modal title="Gérer le match" wide onClose={() => setShowManage(false)}>
+              <SessionCard sessionMatches={sessionMatches} now={now} defaultExpanded />
+            </Modal>
+          )}
         </Card>
       );
     }

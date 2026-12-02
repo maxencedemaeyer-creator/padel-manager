@@ -259,7 +259,9 @@ export function MatchesView() {
               // s'affiche aux joueurs qu'une fois publiée par l'admin ; lui,
               // garde la vue complète pour composer à l'avance.
               const finished = getMatchTiming(session[0], now) === "finished";
-              const showComposition = perms.seeUnpublishedComposition || (!finished && isCompositionPublished(session));
+              // Terminés : admin et coach ont la même carte que les joueurs
+              // (AvailabilitySessionCard), avec un bouton ⚙️ de gestion.
+              const showComposition = !finished && (perms.seeUnpublishedComposition || isCompositionPublished(session));
               return showComposition ? (
                 <SessionCard key={key} sessionMatches={session} now={now} />
               ) : (
