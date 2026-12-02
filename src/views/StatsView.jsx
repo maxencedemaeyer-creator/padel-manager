@@ -578,7 +578,23 @@ export function StatsView() {
     () => getPlayerDebts(connectedPlayer.id, matches, players),
     [connectedPlayer.id, matches, players]
   );
-  const [showMyDebts, setShowMyDebts] = useState(false);
+  // S'ouvre directement si le joueur arrive depuis le bandeau "Vous devez
+  // encore régler…" de l'onglet Matchs (MyMatchSummary.jsx), qui pose ce
+  // drapeau éphémère avant de basculer sur "Mon profil".
+  const [showMyDebts, setShowMyDebts] = useState(() => {
+    try {
+      return sessionStorage.getItem("pm-open-my-debts") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem("pm-open-my-debts");
+    } catch {
+      /* sessionStorage indisponible : sans importance */
+    }
+  }, []);
 
   // Jeu "Homme du match" (Game Center) — nombre de fois où CE joueur a été
   // élu, toute la saison confondue. Rien n'est affiché s'il n'a jamais été

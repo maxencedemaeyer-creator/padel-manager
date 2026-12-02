@@ -39,7 +39,7 @@ function shortCourt(location) {
 }
 
 export function MyMatchSummary({ now }) {
-  const { connectedPlayer, players, matches, perms, presenceWindowDays } = useAppData();
+  const { connectedPlayer, players, matches, perms, presenceWindowDays, setView } = useAppData();
   // (19/09/2026) Le lien "Voir mon ranking →" a été retiré de ce bandeau :
   // pour consulter son ranking, le joueur passe par l'onglet "Mon profil".
 
@@ -364,13 +364,25 @@ export function MyMatchSummary({ now }) {
       {showReserveNotice && <ReserveNoticeModal onClose={() => setShowReserveNotice(false)} />}
 
       {owesMoney && (
-        <p className="text-sm mt-2 pt-2 border-t border-white/20">
+        <button
+          type="button"
+          onClick={() => {
+            try {
+              sessionStorage.setItem("pm-open-my-debts", "1");
+            } catch {
+              /* sessionStorage indisponible : on navigue quand même */
+            }
+            setView("stats");
+          }}
+          className="block w-full text-left text-sm mt-2 pt-2 border-t border-white/20 cursor-pointer active:opacity-70"
+        >
           ⚠️ Vous devez encore régler{" "}
           <span className="font-semibold">
             {(owesMoney.matchFeePerPlayer || 0).toLocaleString("fr-FR")} €
           </span>{" "}
-          pour le match du {formatDateFR(owesMoney.date)}.
-        </p>
+          pour le match du {formatDateFR(owesMoney.date)}.{" "}
+          <span className="underline">Voir le détail →</span>
+        </button>
       )}
     </div>
   );
