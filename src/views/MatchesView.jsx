@@ -191,7 +191,7 @@ export function MatchesView() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold text-sm text-white">
-            Prochains matchs
+            {filter === "done" ? "Matchs terminés" : "Prochains matchs"}
           </h3>
           <div className="flex bg-[var(--color-surface)] border border-[var(--color-border)] rounded-full p-0.5">
             {[
