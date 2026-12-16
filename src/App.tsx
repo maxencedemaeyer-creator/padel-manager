@@ -231,6 +231,8 @@ function MainApp() {
       // Gel de présence avant match (voir lib/constants.js et
       // lib/availability.js → isPresenceFrozen).
       presenceLockHours: settingsHook.settings.presenceLockHours,
+      // Décors festifs des cartes de match (voir lib/festiveThemes.js).
+      festiveEnabled: settingsHook.settings.festiveEnabled,
       abonnements: abonnementsHook.abonnements,
       clubs: clubsHook.clubs,
       // Exposé (18/09/2026) pour le lien "Voir mon ranking →" de
@@ -249,6 +251,7 @@ function MainApp() {
       settingsHook.settings.presenceWindowDays,
       settingsHook.settings.rankingEnabled,
       settingsHook.settings.presenceLockHours,
+      settingsHook.settings.festiveEnabled,
       abonnementsHook.abonnements,
       clubsHook.clubs,
       changeView,

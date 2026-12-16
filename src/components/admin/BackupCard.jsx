@@ -42,6 +42,7 @@ export function BackupCard() {
     presenceWindowDays,
     rankingEnabled,
     presenceLockHours,
+    festiveEnabled,
   } = useAppData();
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(null);
@@ -84,6 +85,7 @@ export function BackupCard() {
               presenceWindowDays,
               rankingEnabled,
               presenceLockHours,
+              festiveEnabled,
             },
           },
         },

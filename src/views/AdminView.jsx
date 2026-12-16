@@ -136,6 +136,43 @@ function GameCenterSettingCard({ enabled }) {
   );
 }
 
+// Carte "Décors de fête" — interrupteur pour afficher ou masquer les petits
+// décors festifs des cartes de match (neige + émojis à Noël, confettis +
+// émojis au Nouvel an). Activé par défaut. Même mécanique que
+// GameCenterSettingCard : écrit `festiveEnabled` dans settings/appConfig,
+// répercuté en temps réel chez tous les joueurs via useAppSettings.
+function FestiveSettingCard({ enabled }) {
+  const [saving, setSaving] = useState(false);
+
+  const toggle = async (next) => {
+    setSaving(true);
+    try {
+      await setDoc(doc(db, "settings", "appConfig"), { festiveEnabled: next }, { merge: true });
+    } catch (error) {
+      alert("Erreur Firestore : " + error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="p-4 flex items-center gap-3 mb-6">
+      <span className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--color-lime)]/15 text-lg shrink-0" aria-hidden="true">
+        🎄
+      </span>
+      <div className="flex-1 min-w-0">
+        <p className="font-semibold text-sm">Décors de fête</p>
+        <p className="text-[11px] text-[var(--color-text-dim)] mt-0.5">
+          {enabled
+            ? "Neige, confettis et émojis sur les matchs de Noël et du Nouvel an."
+            : "Masqués : les cartes de match gardent leur aspect normal."}
+        </p>
+      </div>
+      <Switch checked={enabled} onChange={toggle} disabled={saving} />
+    </Card>
+  );
+}
+
 // Carte "Niveau" (ex-"Ranking") — interrupteur pour rendre le Niveau visible par tous
 // les joueurs (par défaut, réservé à l'admin, voir §6 de
 // claude/feature-ranking-padel-manager.md). Même mécanique exacte que
@@ -1293,6 +1330,7 @@ export function AdminView() {
     presenceWindowDays,
     rankingEnabled,
     presenceLockHours,
+    festiveEnabled,
   } = useAppData();
   const [showCreateSeason, setShowCreateSeason] = useState(false);
   const [showManageClubs, setShowManageClubs] = useState(false);
@@ -1611,6 +1649,7 @@ export function AdminView() {
       >
         <MaintenanceSettingCard enabled={maintenanceEnabled} />
         <GameCenterSettingCard enabled={gameCenterEnabled} />
+        <FestiveSettingCard enabled={festiveEnabled} />
         <BackupCard />
         <ActivityLogCard />
       </AdminSection>

@@ -399,7 +399,7 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
   // Une fois que le joueur a répondu, la pastille de sa réponse (Présent /
   // Absent / …) remplace la pastille « N terrains » dans l'en-tête : elle est
   // rendue par AvailabilityButtons (via un portail) dans cet emplacement.
-  const { players, connectedPlayer } = useAppData();
+  const { players, connectedPlayer, festiveEnabled } = useAppData();
   const [statusSlot, setStatusSlot] = useState(null);
   const hasAnswered = Boolean(
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer.id]
@@ -407,7 +407,7 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
   const answeredClass = useAnsweredCardClass(sessionMatches);
   // Décor festif automatique (Noël, Nouvel an) selon la date du match : dans la
   // carte, sans changer sa taille ni les couleurs de réponse.
-  const festive = getFestiveTheme(first.date);
+  const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}
@@ -473,14 +473,14 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
 // joueur n'a pas répondu), carte teintée selon la réponse. Le lieu n'est plus
 // affiché (29/11/2026).
 function AvailabilityOnlyCard({ sessionMatches }) {
-  const { players, connectedPlayer } = useAppData();
+  const { players, connectedPlayer, festiveEnabled } = useAppData();
   const [statusSlot, setStatusSlot] = useState(null);
   const first = sessionMatches[0];
   const answeredClass = useAnsweredCardClass(sessionMatches);
   const hasAnswered = Boolean(
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id]
   );
-  const festive = getFestiveTheme(first.date);
+  const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}

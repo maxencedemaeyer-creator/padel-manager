@@ -186,6 +186,10 @@ export function useAppSettings() {
     // Gel de présence avant match (voir constants.js) — par défaut (document
     // absent ou champ absent), le gel est actif à sa valeur par défaut.
     presenceLockHours: DEFAULT_PRESENCE_LOCK_HOURS,
+    // Décors festifs des cartes de match (Noël, Nouvel an…) : affichés par
+    // défaut (document absent ou champ absent), l'admin peut les couper
+    // depuis Administration → Réglages (champ `festiveEnabled`).
+    festiveEnabled: true,
   });
   const [loading, setLoading] = useState(true);
 
@@ -208,6 +212,7 @@ export function useAppSettings() {
               typeof data.presenceLockHours === "number" && data.presenceLockHours >= 0
                 ? data.presenceLockHours
                 : DEFAULT_PRESENCE_LOCK_HOURS,
+            festiveEnabled: data.festiveEnabled !== false,
           });
           setLoading(false);
         },
