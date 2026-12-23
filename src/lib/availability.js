@@ -17,7 +17,7 @@ import { doc, getDoc, updateDoc, deleteField, runTransaction } from "firebase/fi
 import { db } from "../firebase";
 import { COURT_SLOT_DEFS } from "./constants";
 import { normalizeSide } from "./utils";
-import { getMatchStart, getMatchTiming } from "./matchLogic";
+import { getMatchStart, hasMatchScore, getMatchTiming } from "./matchLogic";
 import { getInvitedPlayerIds } from "./convocation";
 
 export const AVAILABILITY_STATUSES = ["present", "absent", "unknown"];
@@ -160,6 +160,9 @@ export function getAvailabilityGroups(sessionMatches, players) {
 // admin). Retourne `null` si rien à changer, sinon le nouveau tableau
 // `participants` à écrire.
 function dropSelfJoinedSlot(match, playerId) {
+  // Match joué : on ne retire plus personne du terrain, sinon sa part
+  // disparaîtrait de la comptabilité (23/12/2026).
+  if (getMatchTiming(match) === "finished" || hasMatchScore(match)) return null;
   const participants = match.participants || [];
   const hasSelfSlot = participants.some(
     (p) => p.playerId === playerId && p.selfJoined === true

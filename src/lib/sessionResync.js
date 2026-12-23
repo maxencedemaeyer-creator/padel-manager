@@ -77,6 +77,8 @@ function patchMatch(match, patch) {
 //   (valeurs simples, `null` = champ supprimé).
 // - `rankingResult` : le résultat `{ playerUpdates }` déjà calculé par la
 //   fenêtre de saisie (peut être null).
+// - `force` : rejoue la soirée même sans manche postérieure déjà calculée
+//   (échange entre deux terrains, voir courtSwap.js).
 // Retourne `null` (rien à faire) ou `{ matchOps, playerUpdates }`.
 export function computeSessionResync({
   matches,
@@ -85,6 +87,7 @@ export function computeSessionResync({
   roundIndex = 0,
   matchPatch,
   rankingResult,
+  force = false,
 }) {
   const refDoc = (matches || []).find((m) => m.id === matchId);
   if (!refDoc) return null;
@@ -119,7 +122,7 @@ export function computeSessionResync({
       hasData(r.levelDeltas) &&
       Object.keys(r.levelDeltas).some((id) => affected.has(id))
   );
-  if (!needsResync) return null;
+  if (!needsResync && !force) return null;
 
   // Joueurs après l'écriture déjà prévue par la fenêtre de saisie.
   const playersAfter = players.map((p) => {

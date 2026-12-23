@@ -18,6 +18,11 @@ import {
 import { COURT_SLOT_DEFS } from "../../lib/constants";
 import { getRounds } from "../../lib/rounds";
 import { addSessionResyncToBatch } from "../../lib/sessionResync";
+import {
+  computeCourtSwap,
+  courtsHaveDifferentAccounting,
+  getOtherSessionCourts,
+} from "../../lib/courtSwap";
 import { PlayerSlotCard } from "./PlayerSlotCard";
 import {
   computeRankingUpdateForMatch,
@@ -128,8 +133,41 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
       .map((p) => p.playerId)
   );
 
+  // Joueurs placés sur un AUTRE terrain de la même session (23/12/2026) : on
+  // peut les échanger avec cette place. playerId -> match où ils se trouvent.
+  const sessionCourtByPlayerId = useMemo(() => {
+    const map = new Map();
+    getOtherSessionCourts(match, matches).forEach((m) => {
+      // Joueur actuel déjà aussi sur ce terrain-là : l'échange l'y mettrait deux fois.
+      if (
+        currentParticipant &&
+        (m.participants || []).some((p) => p.playerId === currentParticipant.playerId)
+      )
+        return;
+      (m.participants || []).forEach((p) => {
+        if (!map.has(p.playerId)) map.set(p.playerId, m);
+      });
+    });
+    return map;
+  }, [matches, match, currentParticipant]);
+  const courtName = (m) => (m.court ? `Terrain ${m.court}` : m.location || "autre terrain");
+
+  // Après un match (terminé, ou score déjà encodé), une place occupée ne peut
+  // plus qu'être ÉCHANGÉE au sein de la session : ni retrait ni remplacement
+  // par quelqu'un d'extérieur, qui fausseraient la compta (demande de Max,
+  // 23/12/2026). Une place vide reste assignable (match créé après coup).
+  const swapOnly =
+    Boolean(currentParticipant) &&
+    (getMatchTiming(match) === "finished" || hasMatchScore(match));
+
   const filteredPlayers = players
-    .slice()
+    .filter(
+      (p) =>
+        !swapOnly ||
+        p.id === currentParticipant.playerId ||
+        takenElsewhereIds.has(p.id) ||
+        sessionCourtByPlayerId.has(p.id)
+    )
     .sort((a, b) => {
       const ra = PRESENCE_RANK[availability[a.id]] ?? 2;
       const rb = PRESENCE_RANK[availability[b.id]] ?? 2;
@@ -364,6 +402,66 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
     }
   };
 
+  // ── Échange entre deux terrains de la même session (ajouté le 23/12/2026) ──
+  // Même principe que `swap`, mais les deux joueurs changent de match : chacun
+  // emporte son paiement et son créancier (voir lib/courtSwap.js).
+  const swapAcrossCourts = async (player, otherMatch) => {
+    const result = computeCourtSwap({
+      match,
+      otherMatch,
+      playerId: player.id,
+      currentPlayerId: currentParticipant?.playerId ?? null,
+      team,
+      courtSide,
+      matches,
+      players,
+    });
+    if (result.error) {
+      alert(result.error);
+      return;
+    }
+    const incoming = otherMatch.participants.find((p) => p.playerId === player.id);
+    const isMarked = (p) => p?.paidStatus === "paid" || p?.paidStatus === "owed";
+    if (
+      courtsHaveDifferentAccounting(match, otherMatch) &&
+      (isMarked(incoming) || isMarked(currentParticipant)) &&
+      !window.confirm(
+        "Ces deux terrains n'ont pas le même tarif ou abonnement, et un paiement est déjà marqué. Le paiement suivra le joueur : les montants de la comptabilité vont changer.\n\nContinuer quand même ?"
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const batch = writeBatch(db);
+      Object.entries(result.matchUpdates).forEach(([id, fields]) => {
+        const update = { ...fields };
+        if (update.levelDeltas === null) update.levelDeltas = deleteField();
+        batch.update(doc(db, "matches", id), update);
+      });
+      Object.entries(result.playerUpdates).forEach(([playerId, update]) => {
+        batch.update(
+          doc(db, "players", playerId),
+          update === UNRANK_PLAYER
+            ? { internalScore: deleteField(), internalScoreReliability: deleteField() }
+            : update
+        );
+      });
+      await batch.commit();
+      logActivity(
+        "composition",
+        currentParticipant
+          ? `${incoming.name} (${courtName(otherMatch)}) et ${currentParticipant.name} (${courtName(match)}) ont échangé leurs terrains (paiements conservés) — ${matchLabel(match)}`
+          : `${incoming.name} déplacé depuis ${courtName(otherMatch)} (paiement conservé) — ${matchLabel(match)}`
+      );
+      onClose();
+    } catch (error) {
+      alert("Erreur Firestore : " + error.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   // Choisir un joueur assigne immédiatement cette place et referme la fenêtre,
   // sauf si le joueur remplacé a un paiement marqué ou un Niveau déjà calculé :
   // on demande alors d'abord quoi faire (voir le panneau de confirmation).
@@ -376,6 +474,12 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
       await swap(player);
       return;
     }
+    const otherCourt = sessionCourtByPlayerId.get(player.id);
+    if (otherCourt) {
+      await swapAcrossCourts(player, otherCourt);
+      return;
+    }
+    if (swapOnly) return;
     if (currentParticipant && (currentPaid || hasLevelImpact)) {
       setPendingPlayer(player);
       return;
@@ -384,7 +488,7 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
   };
 
   const remove = async () => {
-    if (!currentParticipant) return;
+    if (!currentParticipant || swapOnly) return;
     // Corrigé le 02/09/2026 (audit paiements) : retirer un joueur déjà marqué
     // payé efface définitivement cette information (le statut ne vit que
     // dans cette entrée `participants[]`, pas ailleurs) — on prévient avant
@@ -426,11 +530,17 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
 
   return (
     <Modal
-      title={currentParticipant ? "Remplacer ce joueur" : "Assigner un joueur"}
+      title={
+        swapOnly
+          ? "Échanger ce joueur"
+          : currentParticipant
+          ? "Remplacer ce joueur"
+          : "Assigner un joueur"
+      }
       onClose={onClose}
       footer={
         <>
-          {currentParticipant && (
+          {currentParticipant && !swapOnly && (
             <Button variant="danger" onClick={remove} disabled={saving}>
               Retirer
             </Button>
@@ -488,7 +598,10 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
       <p className="text-xs text-[var(--color-text-dim)] mb-2">
         Choisissez un joueur pour cette place — {formatDateFR(match.date)}
         {match.time ? ` à ${match.time}` : ""}. La fenêtre se referme dès votre choix. Un joueur
-        déjà sur ce terrain échange sa place avec celle-ci (paiements inchangés).
+        déjà placé dans cette session, même sur un autre terrain, échange sa place avec celle-ci
+        (paiements conservés).
+        {swapOnly &&
+          " Le match est joué : seuls les échanges entre joueurs de la session sont possibles, pour ne pas fausser la comptabilité."}
       </p>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
@@ -515,10 +628,13 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
             const dayConflict = !isCurrent ? conflictByPlayerId.get(p.id) : null;
             const inThisMatch = !isCurrent && takenElsewhereIds.has(p.id);
             const isAbsent = !isCurrent && availability[p.id] === "absent";
-            // Un joueur déjà sur ce terrain reste cliquable : il échange sa place
-            // avec celle-ci (voir swap), même s'il est noté absent ou ailleurs.
+            const otherCourt =
+              !isCurrent && !inThisMatch ? sessionCourtByPlayerId.get(p.id) : null;
+            const canSwap = inThisMatch || Boolean(otherCourt);
+            // Un joueur déjà placé dans cette session reste cliquable : il échange sa place
+            // avec celle-ci (voir swap / swapAcrossCourts), même s'il est noté absent ou ailleurs.
             const disabled =
-              saving || (!inThisMatch && (Boolean(dayConflict) || isAbsent));
+              saving || (!canSwap && (Boolean(dayConflict) || isAbsent));
             const presenceMeta = PRESENCE_META[availability[p.id]] || NO_RESPONSE_META;
             return (
               <button
@@ -532,7 +648,7 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
                     ? "border-[var(--color-lime)]/60 bg-[var(--color-lime)]/10"
                     : disabled
                     ? "border-[var(--color-border)] bg-[var(--color-surface-2)]/50 opacity-50 cursor-not-allowed"
-                    : inThisMatch
+                    : canSwap
                     ? "border-sky-200 bg-sky-50/60 hover:border-sky-400"
                     : "border-[var(--color-border)] bg-[var(--color-surface-2)] hover:border-sky-300"
                 )}
@@ -549,7 +665,7 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
                     Actuel
                   </Badge>
                 )}
-                {dayConflict && !inThisMatch && (
+                {dayConflict && !canSwap && (
                   <span className="text-[10px] text-[var(--color-text-faint)] shrink-0 text-right">
                     Déjà sur {dayConflict.location || "un autre terrain"}
                     {dayConflict.time ? ` · ${dayConflict.time}` : ""}
@@ -560,7 +676,12 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
                     ⇄ Échanger
                   </span>
                 )}
-                {!dayConflict && !inThisMatch && !isCurrent && (
+                {otherCourt && (
+                  <span className="text-[10px] font-semibold text-sky-700 shrink-0 text-right">
+                    ⇄ {currentParticipant ? "Échanger" : "Déplacer ici"} · {courtName(otherCourt)}
+                  </span>
+                )}
+                {!dayConflict && !canSwap && !isCurrent && (
                   <span className={cn("text-[10px] font-semibold shrink-0", presenceMeta.text)}>
                     {presenceMeta.label}
                   </span>
@@ -577,7 +698,7 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// Ajouté le 25/09/2026 — « Remplacer un joueur » sur un match DÉJÀ TERMINÉ
+// Ajouté le 25/09/2026 — « Échanger des joueurs » sur un match DÉJÀ TERMINÉ
 // (admin uniquement). Ouvert depuis l'engrenage d'un match dans « Dernier
 // résultat » / « Reste de la saison » (SessionCard → CompactMatchResult), où
 // les places ne sont pas cliquables. Montre les 4 places ; un clic sur l'une
@@ -618,7 +739,7 @@ export function ReplacePlayerModal({ match, onClose }) {
 
   return (
     <Modal
-      title="Remplacer ou échanger"
+      title="Échanger des joueurs"
       onClose={onClose}
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -628,10 +749,9 @@ export function ReplacePlayerModal({ match, onClose }) {
     >
       <p className="text-xs text-[var(--color-text-dim)] mb-3">
         {formatDateFR(match.date)}
-        {match.time ? ` à ${match.time}` : ""}. Touchez la place du joueur à remplacer (par
-        exemple un joueur absent remplacé par un invité), puis choisissez le remplaçant. Pour
-        corriger les positions, choisissez un joueur déjà sur ce terrain : les deux échangent
-        leurs places et la compta n'est pas touchée.
+        {match.time ? ` à ${match.time}` : ""}. Touchez la place d'un joueur, puis choisissez
+        avec qui l'échanger parmi les joueurs de la session, sur ce terrain ou un autre. Chacun
+        garde son paiement.
       </p>
       <div className="grid grid-cols-2 gap-2 mb-2">
         {renderSlot(COURT_SLOT_DEFS[0])}
