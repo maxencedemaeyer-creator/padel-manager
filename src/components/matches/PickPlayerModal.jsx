@@ -103,7 +103,7 @@ export function recomputeLevelsAfterReplacement({ match, newParticipants, player
 }
 
 export function PickPlayerModal({ match, team, courtSide, currentParticipant, onClose }) {
-  const { players, matches } = useAppData();
+  const { players, matches, isAdmin } = useAppData();
   const [saving, setSaving] = useState(false);
   // Joueur choisi en attente de confirmation (remplacement d'un joueur dont
   // le paiement est déjà marqué, ou dont le Niveau a déjà été calculé).
@@ -156,9 +156,9 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
   // plus qu'être ÉCHANGÉE au sein de la session : ni retrait ni remplacement
   // par quelqu'un d'extérieur, qui fausseraient la compta (demande de Max,
   // 23/12/2026). Une place vide reste assignable (match créé après coup).
-  const swapOnly =
-    Boolean(currentParticipant) &&
-    (getMatchTiming(match) === "finished" || hasMatchScore(match));
+  // Exception : l'admin (pas le coach) garde la main pour corriger.
+  const matchPlayed = getMatchTiming(match) === "finished" || hasMatchScore(match);
+  const swapOnly = Boolean(currentParticipant) && matchPlayed && !isAdmin;
 
   const filteredPlayers = players
     .filter(
@@ -501,6 +501,13 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
           : `${currentParticipant.name} avait une dette assignée à un créancier pour ce match. Le retirer effacera cette assignation.\n\nPour simplement le changer de place, annulez et touchez dans la liste le joueur avec qui l'échanger : la compta n'est alors pas touchée.\n\nRetirer quand même ?`;
       const sure = window.confirm(message);
       if (!sure) return;
+    } else if (
+      matchPlayed &&
+      !window.confirm(
+        `Ce match est déjà joué : retirer ${currentParticipant.name} supprimera sa part de la comptabilité.\n\nRetirer quand même ?`
+      )
+    ) {
+      return;
     }
     setSaving(true);
     try {
@@ -739,7 +746,7 @@ export function ReplacePlayerModal({ match, onClose }) {
 
   return (
     <Modal
-      title="Échanger des joueurs"
+      title={isAdmin ? "Corriger la composition" : "Échanger des joueurs"}
       onClose={onClose}
       footer={
         <Button variant="secondary" onClick={onClose}>
@@ -752,6 +759,8 @@ export function ReplacePlayerModal({ match, onClose }) {
         {match.time ? ` à ${match.time}` : ""}. Touchez la place d'un joueur, puis choisissez
         avec qui l'échanger parmi les joueurs de la session, sur ce terrain ou un autre. Chacun
         garde son paiement.
+        {isAdmin &&
+          " En tant qu'admin, vous pouvez aussi remplacer ou retirer un joueur : la comptabilité peut alors changer."}
       </p>
       <div className="grid grid-cols-2 gap-2 mb-2">
         {renderSlot(COURT_SLOT_DEFS[0])}
