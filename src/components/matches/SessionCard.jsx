@@ -646,15 +646,15 @@ function StackedScore({ scores, compact = false }) {
 // `roundLabel` : étiquette « Manche 1 » affichée au-dessus des équipes, seulement
 // quand la session compte au moins une manche supplémentaire (voir
 // MatchResultBlock).
-// `canEditScore` : true pour un joueur de la session (non-admin) dans le bloc
-// « Dernier résultat » — affiche la même roulette ⚙️ que l'admin, limitée à « Modifier le score du match ».
+// Un joueur voit la roulette ⚙️, limitée à « Encoder un score », sur les manches
+// qu'il a LUI-MÊME jouées et qui n'ont pas encore de score — dans « Dernier
+// résultat » comme dans les anciens matchs (24/12/2026).
 export function CompactMatchResult({
   match,
   compact = false,
   roundLabel = null,
-  canEditScore = false,
 }) {
-  const { perms, players } = useAppData();
+  const { perms, players, connectedPlayer } = useAppData();
   const [showMenu, setShowMenu] = useState(false);
   const [showDateTime, setShowDateTime] = useState(false);
   const [showEnd, setShowEnd] = useState(false);
@@ -674,6 +674,8 @@ export function CompactMatchResult({
   const teamBLabel = labelOf(teamB.length ? teamB : untracked.slice(2, 4));
 
   const scoreEntered = hasMatchScore(match);
+  const canAddMissingScore =
+    !scoreEntered && (match.participants || []).some((p) => p.playerId === connectedPlayer?.id);
   const aWon = match.winningTeam === "A";
   const bWon = match.winningTeam === "B";
 
@@ -717,7 +719,7 @@ export function CompactMatchResult({
         ) : (
           <span className="text-xs text-[var(--color-text-faint)] italic">Sans score</span>
         )}
-        {(canEditExistingScore(perms, match) || (canEditScore && !scoreEntered)) && (
+        {(canEditExistingScore(perms, match) || canAddMissingScore) && (
           <button
             type="button"
             onClick={() => setShowMenu(true)}
@@ -775,9 +777,8 @@ function RoundResultRow({
   sessionMatches,
   roundIndex,
   compact = false,
-  canEditScore = false,
 }) {
-  const { perms, players, matches } = useAppData();
+  const { perms, players, matches, connectedPlayer } = useAppData();
   const [showMenu, setShowMenu] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
@@ -792,6 +793,8 @@ function RoundResultRow({
     return list.length ? list.map((p) => getFirstName(nameOf(p))).join(" & ") : "—";
   };
   const scoreEntered = hasMatchScore(round);
+  const canAddMissingScore =
+    !scoreEntered && (round.participants || []).some((p) => p.playerId === connectedPlayer?.id);
   const aWon = round.winningTeam === "A";
   const bWon = round.winningTeam === "B";
 
@@ -845,7 +848,7 @@ function RoundResultRow({
         ) : (
           <span className="text-xs text-[var(--color-text-faint)] italic">Sans score</span>
         )}
-        {(canEditExistingScore(perms, match) || (canEditScore && !scoreEntered)) && (
+        {(canEditExistingScore(perms, match) || canAddMissingScore) && (
           <button
             type="button"
             onClick={() => setShowMenu(true)}
@@ -929,13 +932,10 @@ function RoundResultRow({
 // "Dernier match joué", et en taille réduite (compact = true) pour les
 // matchs terminés de "Reste de la saison" (affichage direct ou dans la
 // petite fenêtre de résultat).
-// `allowScoreEdit` : uniquement pour « Dernier résultat » (LastMatchCard) — les
-// joueurs de la session peuvent alors ENCODER un score manquant (roulette ⚙️) ; modifier un score existant reste réservé à l'admin.
 export function MatchResultBlock({
   sessionMatches,
   compact = false,
   label = "Résultat",
-  allowScoreEdit = false,
   // Ajout du 04/10/2026 : si `collapsible` est vrai, un petit bouton (chevron)
   // permet de replier / déplier la liste des manches (le bandeau devenait très
   // long quand il y a beaucoup de manches). `defaultOpen` fixe l'état au
@@ -960,7 +960,6 @@ export function MatchResultBlock({
       (m.participants || []).some((p) => p.playerId === connectedPlayer?.id)
     );
   const addRoundCourts = canAddRound ? sessionMatches : [];
-  const canEditScore = allowScoreEdit && canAddRound;
   // Nombre de manches de la session = le plus grand nombre de manches d'un terrain
   // (le match de base compte pour la manche 1).
   const totalRounds = 1 + Math.max(0, ...sessionMatches.map((m) => getRounds(m).length));
@@ -1030,7 +1029,6 @@ export function MatchResultBlock({
                   match={m}
                   compact={compact}
                   roundLabel={totalRounds > 1 ? "Manche principale" : null}
-                  canEditScore={canEditScore}
                 />
               );
             }
@@ -1042,7 +1040,6 @@ export function MatchResultBlock({
                 sessionMatches={sessionMatches}
                 roundIndex={r}
                 compact={compact}
-                canEditScore={canEditScore}
               />
             );
           })
@@ -1078,7 +1075,6 @@ export function LastMatchCard({ sessionMatches }) {
     <MatchResultBlock
       sessionMatches={sessionMatches}
       label="Dernier résultat"
-      allowScoreEdit
       collapsible
       defaultOpen={defaultOpen}
     />
