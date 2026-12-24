@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Portier global : dès qu'un match "Terminé" n'a pas encore de score et que
 // la fenêtre de POST_MATCH_ENCODE_WINDOW_HOURS heures n'est pas dépassée,
-// propose au joueur concerné (participant du match, créancier, ou admin)
-// d'encoder le score lui-même — sans attendre que l'admin s'en charge.
+// propose au joueur concerné (participant du match, ou coach pour tous les
+// matchs — voir perms.scoreReminderAll) d'encoder le score lui-même — sans attendre que l'admin s'en charge.
 // Monté une seule fois dans App.tsx, donc actif peu importe l'onglet ouvert.
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
