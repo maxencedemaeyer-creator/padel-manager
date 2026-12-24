@@ -39,11 +39,13 @@ import { getSavedBilans } from "../../lib/settlement";
 import { SubscriptionBilanModal, abonnementDisplayName } from "./SubscriptionBilanModal";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, playerName } from "../../lib/activityLog";
+import { withoutClaim } from "../../lib/paymentClaims";
 import Icon from "../icons/Icon";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { ClaimSettingsModal } from "./ClaimSettingsModal";
 import { CreditorPaymentsModal } from "./CreditorPaymentsModal";
 import { AssignCreditorModal } from "./AssignCreditorModal";
+import { ClaimBanner, DebtorClaim } from "./PaymentClaim";
 
 export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId }) {
   const { players, matches, abonnements, clubs } = useAppData();
@@ -227,7 +229,7 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
       if (!match) return;
       const updatedParticipants = participantsOf(match).map((p) =>
         p.playerId === item.playerId
-          ? { ...p, paidStatus: "paid", creditorId: item.owedTo || creditorId }
+          ? { ...withoutClaim(p), paidStatus: "paid", creditorId: item.owedTo || creditorId }
           : p
       );
       await updateDoc(doc(db, "matches", item.matchId), {
@@ -279,7 +281,7 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
         );
         const updatedParticipants = participantsOf(match).map((p) =>
           playerIdsSettled.has(p.playerId)
-            ? { ...p, paidStatus: "paid", creditorId: group.creditorId }
+            ? { ...withoutClaim(p), paidStatus: "paid", creditorId: group.creditorId }
             : p
         );
         batch.update(doc(db, "matches", matchId), { participants: updatedParticipants });
@@ -352,6 +354,17 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
                     />
                   </button>
                 </div>
+                {/* « C'est payé » (24/12/2026) : mes propres dettes → bouton ;
+                    celles des autres → bandeau, à valider si c'est à moi. */}
+                {!readOnly && group.playerId === creditorId ? (
+                  <DebtorClaim items={group.items} creditorIds={[group.creditorId]} />
+                ) : (
+                  <ClaimBanner
+                    items={group.items}
+                    creditorId={group.creditorId}
+                    canAnswer={!readOnly && group.creditorId === creditorId}
+                  />
+                )}
                 {isGroupOpen && (
                   <div className="border-t border-orange-100 bg-orange-50/40">
                     {/* 25/10/2026 : jamais d'action sur ses PROPRES dettes
@@ -405,6 +418,7 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
                           onConfirmCancel={() => setConfirmingKey(null)}
                           onMarkAsPaid={() => markAsPaid(item)}
                           onAssign={() => setAssigningKey(item.key)}
+                          isOwnDebt={!readOnly && item.playerId === creditorId && group.count > 1}
                           compact
                         />
                       ))}
@@ -478,6 +492,7 @@ export function CreditorAccountingPanel({ creditorId, readOnly = false, viewerId
                       onConfirmCancel={() => setConfirmingKey(null)}
                       onMarkAsPaid={() => markAsPaid(item)}
                       onAssign={() => setAssigningKey(item.key)}
+                      isOwnDebt={!readOnly && item.playerId === creditorId}
                     />
                   ))}
                 </>
@@ -957,6 +972,8 @@ function DebtItemRow({
   onConfirmCancel,
   onMarkAsPaid,
   onAssign,
+  // Dette de la personne connectée : bouton « C'est payé » sous la ligne.
+  isOwnDebt = false,
   compact = false,
 }) {
   const owedToPlayer = item.owedTo
@@ -1038,6 +1055,12 @@ function DebtItemRow({
             </>
           )}
         </div>
+      )}
+      {isOwnDebt && (
+        <DebtorClaim
+          items={[item]}
+          creditorIds={item.owedTo ? [item.owedTo] : item.creditorIds}
+        />
       )}
     </div>
   );

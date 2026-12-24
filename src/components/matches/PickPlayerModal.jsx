@@ -201,6 +201,9 @@ export function PickPlayerModal({ match, team, courtSide, currentParticipant, on
         creditorId: inheritPayment
           ? currentParticipant.creditorId ?? null
           : existingEntryForPlayer?.creditorId ?? null,
+        ...(!inheritPayment && existingEntryForPlayer?.paymentClaim
+          ? { paymentClaim: existingEntryForPlayer.paymentClaim }
+          : {}),
         team,
         courtSide,
       };

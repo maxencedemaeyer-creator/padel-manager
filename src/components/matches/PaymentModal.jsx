@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils";
 import { getSessionCreditorIds } from "../../lib/matchLogic";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, playerName } from "../../lib/activityLog";
+import { withoutClaim } from "../../lib/paymentClaims";
 import Icon from "../icons/Icon";
 import { Modal, EmptyState } from "../ui";
 import { PlayerAvatar } from "../players/PlayerAvatar";
@@ -72,7 +73,7 @@ export function PaymentModal({ match, participant, onClose }) {
       const currentParticipants = Array.isArray(match.participants) ? match.participants : [];
       const updatedParticipants = currentParticipants.map((p) =>
         p.playerId === participant.playerId
-          ? { ...p, paidStatus: "paid", creditorId: creditor.id }
+          ? { ...withoutClaim(p), paidStatus: "paid", creditorId: creditor.id }
           : p
       );
       await updateDoc(doc(db, "matches", match.id), {

@@ -202,7 +202,8 @@ export function MyMatchSummary({ now }) {
       ? myLastFinished.participants
       : [];
     const me = lastFinishedParticipants.find((p) => p.playerId === connectedPlayer.id);
-    if (me && me.paidStatus !== "paid") owesMoney = myLastFinished;
+    // Paiement déjà signalé (« C'est payé ») : la balle est chez le créancier.
+    if (me && me.paidStatus !== "paid" && me.paymentClaim?.status !== "pending") owesMoney = myLastFinished;
   }
 
   // Accroche motivante — reprend les stats déjà calculées ailleurs (série,

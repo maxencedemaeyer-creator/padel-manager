@@ -18,6 +18,7 @@ import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase";
 import { cn, formatDateFR } from "../../lib/utils";
 import { Modal, EmptyState } from "../ui";
+import { withoutClaim } from "../../lib/paymentClaims";
 import Icon from "../icons/Icon";
 import { PlayerAvatar } from "../players/PlayerAvatar";
 import { logActivity, matchLabel, playerName } from "../../lib/activityLog";
@@ -63,7 +64,7 @@ export function CreditorPaymentsModal({
       const match = (matches || []).find((m) => m.id === item.matchId);
       if (!match) return;
       const updatedParticipants = (Array.isArray(match.participants) ? match.participants : []).map(
-        (p) => (p.playerId === item.playerId ? { ...p, paidStatus: "unpaid", creditorId: null } : p)
+        (p) => (p.playerId === item.playerId ? { ...withoutClaim(p), paidStatus: "unpaid", creditorId: null } : p)
       );
       await updateDoc(doc(db, "matches", item.matchId), {
         participants: updatedParticipants,

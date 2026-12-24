@@ -251,6 +251,9 @@ export function getUnpaidPastParticipations(matches, players) {
           // Créancier explicitement désigné pour CETTE dette (ou `null` si
           // encore non assigné) — voir le commentaire du chantier ci-dessus.
           owedTo: p.paidStatus === "owed" ? p.creditorId : null,
+          // Signalement « C'est payé » du joueur (ou son refus par le
+          // créancier) — voir lib/paymentClaims.js.
+          claim: p.paymentClaim || null,
         }));
     })
     .sort((a, b) => new Date(a.date) - new Date(b.date));

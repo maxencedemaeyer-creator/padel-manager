@@ -24,6 +24,7 @@ import { cn, formatDateFR } from "../../lib/utils";
 import { Modal, EmptyState } from "../ui";
 import Icon from "../icons/Icon";
 import { PlayerAvatar } from "../players/PlayerAvatar";
+import { DebtorClaim } from "./PaymentClaim";
 
 export function MyDebtsModal({ debts, players, onClose }) {
   const { groups, ungrouped } = groupDebtsByCreditor(debts);
@@ -87,10 +88,12 @@ export function MyDebtsModal({ debts, players, onClose }) {
                     )}
                   />
                 </button>
+                <DebtorClaim items={group.items} creditorIds={[group.creditorId]} />
                 {isOpen && (
                   <div className="border-t border-sky-100 divide-y divide-slate-100 bg-sky-50/40">
                     {group.items.map((item) => (
-                      <div key={item.key} className="flex items-center gap-3 px-3.5 py-2.5">
+                      <div key={item.key}>
+                      <div className="flex items-center gap-3 px-3.5 py-2.5">
                         <span className="flex-1 min-w-0">
                           <span className="block text-xs font-semibold text-slate-600 truncate">
                             {formatDateFR(item.date)}
@@ -103,6 +106,11 @@ export function MyDebtsModal({ debts, players, onClose }) {
                         <span className="pm-mono text-xs font-bold text-sky-600 shrink-0">
                           {item.fee.toLocaleString("fr-FR")} €
                         </span>
+                      </div>
+                      {/* Un match à la fois, si tout n'a pas été payé. */}
+                      {group.count > 1 && (
+                        <DebtorClaim items={[item]} creditorIds={[group.creditorId]} />
+                      )}
                       </div>
                     ))}
                   </div>
@@ -161,6 +169,7 @@ export function MyDebtsModal({ debts, players, onClose }) {
                         ))}
                       </div>
                     )}
+                    <DebtorClaim items={[item]} creditorIds={item.creditorIds} />
                   </div>
                 );
               })}

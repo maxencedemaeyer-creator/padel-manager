@@ -22,6 +22,7 @@ import { getCreditorRemainingNet, getAllCreditorPlayerIds } from "../../lib/stat
 import { getSessionCreditorIds } from "../../lib/matchLogic";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, playerName as playerNameOf } from "../../lib/activityLog";
+import { withoutClaim } from "../../lib/paymentClaims";
 import Icon from "../icons/Icon";
 import { Modal, EmptyState } from "../ui";
 import { PlayerAvatar } from "../players/PlayerAvatar";
@@ -76,9 +77,9 @@ export function AssignCreditorModal({ matchId, playerId, playerName, fee, curren
   };
 
   const assign = (creditor) =>
-    writeParticipants((p) => ({ ...p, paidStatus: "owed", creditorId: creditor.id }));
+    writeParticipants((p) => ({ ...withoutClaim(p), paidStatus: "owed", creditorId: creditor.id }));
 
-  const unassign = () => writeParticipants((p) => ({ ...p, paidStatus: "unpaid", creditorId: null }));
+  const unassign = () => writeParticipants((p) => ({ ...withoutClaim(p), paidStatus: "unpaid", creditorId: null }));
 
   const renderCreditorButton = (c) => {
     const isCurrent = currentOwedTo === c.id;
