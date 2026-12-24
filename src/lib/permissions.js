@@ -92,7 +92,6 @@ export function getPermissions(player) {
     markNoScore: staff, // bouton « Pas de score »
     addRoundAnySession: staff, // ajouter une manche à une session où l'on n'a pas joué
     deleteRounds: staff, // supprimer une manche
-    scoreReminderAll: coach && !admin, // rappel « score manquant » pour tous les matchs ; les autres (admin et créanciers compris, 24/12/2026) : seulement les matchs qu'ils ont joués
 
     // ── Paiements ──────────────────────────────────────────────────────
     managePayments: admin || creditor, // pastilles de paiement cliquables (jamais sa propre place)
