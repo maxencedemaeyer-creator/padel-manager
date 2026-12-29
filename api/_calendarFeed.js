@@ -108,6 +108,9 @@ export function slimMatch(id, m) {
     location: m.location || "",
     court: m.court ?? null,
     clubId: m.clubId || null,
+    locationClubId: m.locationClubId || null,
+    lat: m.locationLat ?? null,
+    lng: m.locationLng ?? null,
     title: m.title || "",
     note: m.note || "",
     presenceEnabled: m.presenceEnabled !== false,
@@ -181,12 +184,14 @@ function compositionLines(session) {
     .map((m) => `${names(m, "A")} vs ${names(m, "B")}`);
 }
 
-// Fiche du club : par son identifiant (saison) ou, pour un match ou un
-// événement ponctuel, si le lieu tapé porte exactement le nom d'un club.
+// Fiche du club : saison, ou club choisi pour un match / événement ponctuel.
+// À défaut (anciens ponctuels), si le lieu tapé porte exactement son nom.
 function findClub(match, clubs) {
+  const id = match.clubId || match.locationClubId;
+  if (!id && hasCoords(match)) return null; // adresse précise saisie à la main
   const typed = placeWithoutCourt(match.location).toLowerCase();
   return (
-    clubs.find((c) => c.id === match.clubId) ||
+    clubs.find((c) => c.id === id) ||
     (typed && clubs.find((c) => c.name.trim().toLowerCase() === typed)) ||
     null
   );
@@ -224,6 +229,8 @@ function sessionToVevent({ session, status, clubs, appUrl, stamp }) {
   const club = findClub(first, clubs);
   const place = club || {
     name: event ? first.location : placeWithoutCourt(first.location),
+    lat: first.lat,
+    lng: first.lng,
   };
 
   let summary;

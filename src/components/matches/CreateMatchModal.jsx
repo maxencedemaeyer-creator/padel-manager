@@ -8,6 +8,7 @@ import { todayISO } from "../../lib/utils";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel } from "../../lib/activityLog";
 import { Modal, Field, Button, inputClass } from "../ui";
+import { LocationPicker, initialLocation } from "../clubs/LocationPicker";
 
 export function CreateMatchModal({ onClose }) {
   const { perms } = useAppData();
@@ -23,7 +24,7 @@ export function CreateMatchModal({ onClose }) {
   })();
   const [date, setDate] = useState(todayISO());
   const [time, setTime] = useState("20:00");
-  const [location, setLocation] = useState("");
+  const [place, setPlace] = useState(() => initialLocation(null));
   const [saving, setSaving] = useState(false);
 
   const canSubmit = Boolean(date && time) && (!minDate || date >= minDate);
@@ -35,7 +36,8 @@ export function CreateMatchModal({ onClose }) {
       await addDoc(collection(db, "matches"), {
         date,
         time,
-        location: location.trim(),
+        ...place,
+        location: place.location.trim(),
         type: "Ponctuel",
         matchFeePerPlayer: null,
         participants: [],
@@ -43,7 +45,7 @@ export function CreateMatchModal({ onClose }) {
         status: "À venir",
         createdAt: serverTimestamp(),
       });
-      logActivity("match", `Match ponctuel créé — ${matchLabel({ date, time, location: location.trim() })}`);
+      logActivity("match", `Match ponctuel créé — ${matchLabel({ date, time, location: place.location.trim() })}`);
       onClose();
     } catch (error) {
       alert("Erreur de création : " + error.message);
@@ -92,14 +94,7 @@ export function CreateMatchModal({ onClose }) {
           />
         </Field>
       </div>
-      <Field label="Lieu">
-        <input
-          className={inputClass}
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Ex. Club VG — Terrain 2"
-        />
-      </Field>
+      <LocationPicker value={place} onChange={setPlace} />
       <p className="text-xs text-[var(--color-text-dim)]">
         Le lieu est affiché directement sur la carte du match. Un match ponctuel accueille 4 joueurs, même après sa date (utile pour
         enregistrer un match déjà passé). Il n'a pas de système de paiement —

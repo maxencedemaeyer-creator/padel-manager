@@ -11,6 +11,7 @@ import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel } from "../../lib/activityLog";
 import Icon from "../icons/Icon";
 import { Modal, Field, Button, inputClass } from "../ui";
+import { LocationPicker, initialLocation } from "../clubs/LocationPicker";
 
 export function EditMatchDateTimeModal({ match, onClose }) {
   // Si le match est actuellement "à une date inconnue" (voir "Reporter à
@@ -23,7 +24,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
   // Le lieu d'un match ponctuel est libre : on peut le corriger ici. Celui d'un
   // match de saison vient de l'abonnement et n'est jamais modifié.
   const isPonctuel = match.type === ONE_OFF_MATCH_TYPE;
-  const [location, setLocation] = useState(match.location || "");
+  const [place, setPlace] = useState(() => initialLocation(match));
   const [saving, setSaving] = useState(false);
 
   // Un report à une AUTRE date (pas juste un changement d'heure le même
@@ -45,7 +46,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
       // date inconnue" : on lui attribue ici une vraie date, il ressort donc
       // de la section "Matchs à reprogrammer".
       const updates = { date, time, dateTBD: false };
-      if (isPonctuel) updates.location = location.trim();
+      if (isPonctuel) Object.assign(updates, place, { location: place.location.trim() });
       if (dateChanged) {
         updates.participants = [];
         updates.availability = {};
@@ -135,16 +136,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
           />
         </Field>
       </div>
-      {isPonctuel && (
-        <Field label="Lieu">
-          <input
-            className={inputClass}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            placeholder="Ex. Club VG — Terrain 2"
-          />
-        </Field>
-      )}
+      {isPonctuel && <LocationPicker value={place} onChange={setPlace} />}
       {dateChanged && (
         <p className="mt-3 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
           ⚠️ Ce match change de date : les présences déjà répondues et la

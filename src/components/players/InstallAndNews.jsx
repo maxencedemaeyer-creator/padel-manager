@@ -31,6 +31,9 @@ import { CalendarSyncModal } from "./CalendarSyncCard";
 // Affichage à partir de demain 6h, heure de Paris (UTC+1 en novembre).
 const SHOW_FROM = new Date("2026-11-30T06:00:00+01:00").getTime();
 const NEWS_KEY = "news20261130";
+// Annonce du calendrier iPhone : prête, mais pas encore montrée aux joueurs (Max
+// donnera le feu vert). Passer à `true` pour l'afficher.
+const CALENDAR_NEWS_ENABLED = false;
 
 const PLATFORMS = [
   { id: "ios", label: "iPhone" },
@@ -321,7 +324,12 @@ export function InstallAndNews() {
     return <CalendarSyncModal sessionToken={sessionToken} onClose={() => setCalendarStep("done")} />;
   }
 
-  if (detectPlatform() === "ios" && !seen.calendarSync && calendarStep === "intro") {
+  if (
+    CALENDAR_NEWS_ENABLED &&
+    detectPlatform() === "ios" &&
+    !seen.calendarSync &&
+    calendarStep === "intro"
+  ) {
     const leaveIntro = (nextStep) => {
       setCalendarStep(nextStep);
       markSeen("calendarSync");
