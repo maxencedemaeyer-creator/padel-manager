@@ -41,6 +41,7 @@ import { FederationLogos, federationKeys } from "../components/players/Federatio
 import { MyPaymentsModal } from "../components/accounting/MyPaymentsModal";
 import { MyDebtsModal } from "../components/accounting/MyDebtsModal";
 import { RankingHistoryModal } from "../components/players/PlayerRow";
+import { CalendarSyncCard } from "../components/players/CalendarSyncCard";
 import { PartnerChoiceCard } from "../components/players/PartnerChoiceCard";
 import { PlayerLinksCard } from "../components/admin/PlayerLinksCard";
 import { logActivity } from "../lib/activityLog";
@@ -1139,6 +1140,9 @@ export function StatsView() {
             onClose={() => setShowMyPayments(false)}
           />
         )}
+
+        {/* Abonnement du calendrier du téléphone (voir CalendarSyncCard). */}
+        <CalendarSyncCard sessionToken={sessionToken} />
 
         {/* Choix de partenaire — tout en bas : Indifférent / Varié / Stable,
             modifiable à tout moment (voir PartnerChoiceCard). */}

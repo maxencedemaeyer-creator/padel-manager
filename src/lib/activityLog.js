@@ -86,3 +86,17 @@ export function logActivity(type, summary) {
     // Jamais bloquant.
   }
 }
+
+// Prévient le serveur qu'une présence vient de changer, pour que les
+// calendriers des téléphones soient à jour tout de suite (api/calendar.js).
+// Les autres actions passent par logActivity, qui a le même effet. Comme lui :
+// jamais attendu, jamais bloquant.
+export function notifyCalendars() {
+  if (!currentToken) return;
+  fetch("/api/calendar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "changed", actingToken: currentToken }),
+    keepalive: true, // part même si le joueur ferme l'app aussitôt
+  }).catch(() => {});
+}

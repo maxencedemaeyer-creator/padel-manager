@@ -114,3 +114,33 @@ export function verifySessionToken(token) {
   if (Date.now() > payload.exp) return null;
   return payload;
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// Jeton du calendrier iPhone (29/12/2026, voir calendar.js) — identifie le
+// joueur dans l'adresse de son calendrier. Contrairement au jeton de session,
+// il n'expire pas : l'iPhone réutilise la même adresse pendant des années. Il
+// ne donne accès qu'à la LECTURE de ce calendrier ; le préfixe "calendar:" de
+// la signature empêche de s'en servir comme jeton de session (et inversement).
+// ─────────────────────────────────────────────────────────────────────────
+export function signCalendarToken(playerId) {
+  return `${playerId}.${sign(`calendar:${playerId}`)}`;
+}
+
+// Efface les données gardées en cache pour les calendriers (voir calendar.js) :
+// le prochain passage d'un téléphone relira les vrais matchs.
+export async function clearCalendarCache(db) {
+  await db.collection("serverCache").doc("calendar").delete();
+}
+
+// Renvoie l'id du joueur si le jeton est authentique, sinon null.
+export function verifyCalendarToken(token) {
+  if (typeof token !== "string") return null;
+  const [playerId, signature, ...rest] = token.split(".");
+  if (!playerId || !signature || rest.length > 0 || playerId.includes("/")) return null;
+  const signatureBuf = Buffer.from(signature);
+  const expectedBuf = Buffer.from(sign(`calendar:${playerId}`));
+  if (signatureBuf.length !== expectedBuf.length || !timingSafeEqual(signatureBuf, expectedBuf)) {
+    return null;
+  }
+  return playerId;
+}

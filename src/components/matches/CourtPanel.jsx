@@ -17,6 +17,7 @@ import {
   daysUntilMatch,
   isPlayerMatchCreditor,
 } from "../../lib/matchLogic";
+import { notifyCalendars } from "../../lib/activityLog";
 import { isPresenceFrozen } from "../../lib/availability";
 import { useAppData } from "../../context/AppContext";
 import { canEditExistingScore } from "../../lib/permissions";
@@ -109,6 +110,7 @@ export function CourtPanel({ match, now }) {
       await updateDoc(doc(db, "matches", match.id), {
         participants: [...participants, newParticipant],
       });
+      notifyCalendars();
     } catch (error) {
       alert("Erreur Firestore : " + error.message);
     } finally {
@@ -152,6 +154,7 @@ export function CourtPanel({ match, now }) {
     try {
       const remaining = participants.filter((p) => p.playerId !== connectedPlayer.id);
       await updateDoc(doc(db, "matches", match.id), { participants: remaining });
+      notifyCalendars();
       // Dossier de désinscription en attente — résolu 3 minutes plus tard
       // (voir resolvePendingWithdrawals) pour ignorer les simples permutations
       // de terrain/équipe le même jour.

@@ -21,6 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { doc, updateDoc, deleteField } from "firebase/firestore";
 import { db } from "../firebase";
+import { notifyCalendars } from "./activityLog";
 import { daysUntilMatch, getMatchStart, isEvent } from "./matchLogic";
 import { toLocalISODate } from "./utils";
 
@@ -115,6 +116,7 @@ export async function setInvitedPlayers(sessionMatches, playerIds) {
       })
     )
   );
+  notifyCalendars();
 }
 
 // Écrit (ou efface, si `override` est `null` — retour au mode automatique)
