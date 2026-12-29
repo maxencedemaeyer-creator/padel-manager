@@ -5,14 +5,17 @@
 // Quelques règles existent aussi dans src/lib (matchLogic.js, availability.js,
 // composition.js, constants.js). Elles sont recopiées ici car ces fichiers
 // importent React et le SDK navigateur, inutilisables côté serveur : si l'une
-// change là-bas (durée d'un match, regroupement en sessions…), la changer ici.
+// change là-bas (regroupement en sessions, réserve…), la changer ici.
 // ─────────────────────────────────────────────────────────────────────────
 import { googleMapsUrl, hasCoords, wazeUrl } from "../src/lib/mapLinks.js";
 
 const TIME_ZONE = "Europe/Brussels";
 const EVENT_TYPE = "Événement";
 const ONE_OFF_MATCH_TYPE = "Ponctuel";
-const MATCH_DURATION_MINUTES = 60;
+// Durée réelle d'un match, affichée dans l'agenda (20h → 21h30). Volontairement
+// différente des 60 min de MATCH_DURATION_MINUTES dans src/lib/constants.js, qui
+// fait basculer l'app à 21h (scores, affichage…) : ne pas les aligner.
+const MATCH_DISPLAY_MINUTES = 90;
 // Durée affichée d'une soirée. Volontairement plus courte que les 6 h de
 // EVENT_DURATION_MINUTES, qui ne sert qu'à garder l'événement dans « À venir ».
 const EVENT_DISPLAY_MINUTES = 3 * 60;
@@ -259,7 +262,7 @@ function sessionToVevent({ session, status, clubs, appUrl, stamp }) {
   const times = [];
   if (/^\d{2}:\d{2}$/.test(first.time || "")) {
     const start = `${first.date}T${first.time}`;
-    const end = addMinutes(start, event ? EVENT_DISPLAY_MINUTES : MATCH_DURATION_MINUTES);
+    const end = addMinutes(start, event ? EVENT_DISPLAY_MINUTES : MATCH_DISPLAY_MINUTES);
     times.push(`DTSTART;TZID=${TIME_ZONE}:${icsLocal(start)}`, `DTEND;TZID=${TIME_ZONE}:${icsLocal(end)}`);
   } else {
     times.push(`DTSTART;VALUE=DATE:${first.date.replace(/-/g, "")}`);
@@ -292,7 +295,7 @@ export function buildCalendar({ matches, clubs, player, appUrl, generatedAt, now
   if (player) {
     groupSessions(matches).forEach((session) => {
       const first = session[0];
-      const duration = first.type === EVENT_TYPE ? EVENT_DISPLAY_MINUTES : MATCH_DURATION_MINUTES;
+      const duration = first.type === EVENT_TYPE ? EVENT_DISPLAY_MINUTES : MATCH_DISPLAY_MINUTES;
       const start = `${first.date}T${/^\d{2}:\d{2}$/.test(first.time || "") ? first.time : "23:59"}`;
       const status = playerStatus(session, player, addMinutes(start, duration) <= nowLocal);
       if (!status) return;
