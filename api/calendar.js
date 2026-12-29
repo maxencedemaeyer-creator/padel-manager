@@ -5,7 +5,8 @@
 // revient du téléphone vers l'app.
 //
 //   POST { actingToken }      → { ok, token } : le jeton de l'adresse
-//                               personnelle du joueur connecté ;
+//                               personnelle du joueur connecté, daté du jour
+//                               (le calendrier commence à cette date) ;
 //   POST { actingToken, action: "changed" } → une présence vient de changer :
 //                               oublie le cache ci-dessous ;
 //   GET  ?t=<jeton>           → le calendrier (.ics) de ce joueur.
@@ -19,6 +20,7 @@
 // filet de sécurité. Un passage coûte sinon 2 lectures.
 // ─────────────────────────────────────────────────────────────────────────
 import {
+  CALENDAR_LAUNCH_DATE,
   clearCalendarCache,
   getAdminDb,
   signCalendarToken,
@@ -39,11 +41,10 @@ async function loadClubData(db) {
     }
   }
 
-  // Pas de matchs passés (demande de Max) : le calendrier commence aujourd'hui,
-  // un match joué ce soir n'en sort donc que le lendemain.
-  const today = brusselsNow().slice(0, 10);
+  // Personne n'a pu se synchroniser avant le lancement : inutile de lire plus
+  // loin. Chaque calendrier est ensuite coupé à sa propre date (`since`).
   const [matchSnap, clubSnap] = await Promise.all([
-    db.collection("matches").where("date", ">=", today).get(),
+    db.collection("matches").where("date", ">=", CALENDAR_LAUNCH_DATE).get(),
     db.collection("clubs").get(),
   ]);
   const data = {
@@ -87,7 +88,7 @@ export default async function handler(req, res) {
         res.status(200).json({ ok: true });
         return;
       }
-      res.status(200).json({ ok: true, token: signCalendarToken(session.playerId) });
+      res.status(200).json({ ok: true, token: signCalendarToken(session.playerId, brusselsNow().slice(0, 10)) });
       return;
     }
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -95,11 +96,12 @@ export default async function handler(req, res) {
       return;
     }
 
-    const playerId = verifyCalendarToken(req.query?.t);
-    if (!playerId) {
+    const link = verifyCalendarToken(req.query?.t);
+    if (!link) {
       res.status(404).send("Calendrier introuvable.");
       return;
     }
+    const { playerId, since } = link;
     const db = getAdminDb();
     const [playerSnap, clubData] = await Promise.all([
       db.collection("players").doc(playerId).get(),
@@ -108,6 +110,7 @@ export default async function handler(req, res) {
     const player = playerSnap.exists ? playerSnap.data() : null;
     const body = buildCalendar({
       ...clubData,
+      since,
       player:
         player && player.archived !== true
           ? { id: playerId, isOccasional: player.isOccasional === true }

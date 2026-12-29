@@ -121,9 +121,16 @@ export function verifySessionToken(token) {
 // il n'expire pas : l'iPhone réutilise la même adresse pendant des années. Il
 // ne donne accès qu'à la LECTURE de ce calendrier ; le préfixe "calendar:" de
 // la signature empêche de s'en servir comme jeton de session (et inversement).
+//
+// Il contient aussi la date de synchronisation (`since`, "YYYY-MM-DD") : le
+// calendrier commence ce jour-là, et les matchs joués ensuite y restent.
+// Forme : <joueur>.<date>.<signature>. Les tout premiers liens (29/12/2026)
+// n'ont pas de date : ils commencent au jour du lancement.
 // ─────────────────────────────────────────────────────────────────────────
-export function signCalendarToken(playerId) {
-  return `${playerId}.${sign(`calendar:${playerId}`)}`;
+export const CALENDAR_LAUNCH_DATE = "2026-12-29";
+
+export function signCalendarToken(playerId, since) {
+  return `${playerId}.${since}.${sign(`calendar:${playerId}.${since}`)}`;
 }
 
 // Efface les données gardées en cache pour les calendriers (voir calendar.js) :
@@ -132,15 +139,18 @@ export async function clearCalendarCache(db) {
   await db.collection("serverCache").doc("calendar").delete();
 }
 
-// Renvoie l'id du joueur si le jeton est authentique, sinon null.
+// Renvoie { playerId, since } si le jeton est authentique, sinon null.
 export function verifyCalendarToken(token) {
   if (typeof token !== "string") return null;
-  const [playerId, signature, ...rest] = token.split(".");
-  if (!playerId || !signature || rest.length > 0 || playerId.includes("/")) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2 && parts.length !== 3) return null;
+  const signature = parts.pop();
+  const [playerId, since = CALENDAR_LAUNCH_DATE] = parts;
+  if (!playerId || playerId.includes("/")) return null;
   const signatureBuf = Buffer.from(signature);
-  const expectedBuf = Buffer.from(sign(`calendar:${playerId}`));
+  const expectedBuf = Buffer.from(sign(`calendar:${parts.join(".")}`));
   if (signatureBuf.length !== expectedBuf.length || !timingSafeEqual(signatureBuf, expectedBuf)) {
     return null;
   }
-  return playerId;
+  return { playerId, since };
 }

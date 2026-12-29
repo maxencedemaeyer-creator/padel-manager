@@ -282,14 +282,15 @@ function sessionToVevent({ session, status, clubs, appUrl, stamp }) {
   ];
 }
 
+// since : date de synchronisation du joueur ("YYYY-MM-DD"), rien avant.
 // player : { id, isOccasional } ou null (joueur supprimé → calendrier vide,
 // ce qui efface proprement les matchs de son téléphone).
-export function buildCalendar({ matches, clubs, player, appUrl, generatedAt, now = new Date() }) {
+export function buildCalendar({ matches, clubs, player, since, appUrl, generatedAt, now = new Date() }) {
   const nowLocal = brusselsNow(now);
   const stamp = icsUtc(generatedAt);
   const events = [];
   if (player) {
-    groupSessions(matches).forEach((session) => {
+    groupSessions(matches.filter((m) => m.date >= since)).forEach((session) => {
       const first = session[0];
       const duration = first.type === EVENT_TYPE ? EVENT_DISPLAY_MINUTES : MATCH_DISPLAY_MINUTES;
       const start = `${first.date}T${/^\d{2}:\d{2}$/.test(first.time || "") ? first.time : "23:59"}`;
