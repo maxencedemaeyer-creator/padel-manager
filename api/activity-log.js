@@ -15,10 +15,12 @@
 // serveur (SDK Admin) y lit et écrit.
 // ─────────────────────────────────────────────────────────────────────────
 import { Timestamp } from "firebase-admin/firestore";
-import { getAdminDb, FieldValue, verifySessionToken } from "./_firebaseAdmin.js";
+import { clearCalendarCache, getAdminDb, FieldValue, verifySessionToken } from "./_firebaseAdmin.js";
 import { getActingAdmin } from "./_roles.js";
 
 const TYPES = ["score", "payment", "presence", "composition", "match", "player", "role", "level", "money"];
+// Actions qui changent ce qu'affichent les calendriers des téléphones.
+const CALENDAR_TYPES = ["presence", "composition", "match", "money"];
 const PAGE_SIZE = 50;
 const RETENTION_MS = 365 * 24 * 60 * 60 * 1000; // 12 mois
 
@@ -59,6 +61,7 @@ export default async function handler(req, res) {
         type,
         summary,
       });
+      if (CALENDAR_TYPES.includes(type)) await clearCalendarCache(db);
       res.status(200).json({ ok: true });
       return;
     }

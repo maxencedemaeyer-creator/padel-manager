@@ -19,6 +19,7 @@ import { COURT_SLOT_DEFS } from "./constants";
 import { normalizeSide } from "./utils";
 import { getMatchStart, hasMatchScore, getMatchTiming, isEvent } from "./matchLogic";
 import { getInvitedPlayerIds } from "./convocation";
+import { notifyCalendars } from "./activityLog";
 
 export const AVAILABILITY_STATUSES = ["present", "absent", "unknown"];
 
@@ -211,6 +212,7 @@ export async function setSessionAvailability(sessionMatches, playerId, status) {
       return updateDoc(doc(db, "matches", m.id), updates);
     })
   );
+  notifyCalendars();
 }
 
 // Reproduit le tri par numéro de terrain de matchLogic.js (courtSortKey /
@@ -392,6 +394,7 @@ export async function autoPlacePresentPlayer(sessionMatches, matches, player) {
         tx.update(matchRef, { participants: [...current, newParticipant] });
         return "placed";
       });
+      if (outcome === "placed") notifyCalendars();
       if (outcome === "placed" || outcome === "already") return outcome;
       // "conflict" : on relit et on retente sur une autre place libre.
     } catch (e) {
@@ -418,4 +421,5 @@ export async function resetSessionAvailability(sessionMatches, playerId) {
       return updateDoc(doc(db, "matches", m.id), updates);
     })
   );
+  notifyCalendars();
 }
