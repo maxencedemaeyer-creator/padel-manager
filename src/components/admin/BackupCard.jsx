@@ -35,6 +35,7 @@ export function BackupCard() {
     players,
     archivedPlayers,
     matches,
+    events,
     abonnements,
     clubs,
     gameCenterEnabled,
@@ -69,13 +70,15 @@ export function BackupCard() {
         compteurs: {
           joueurs: allPlayers.length,
           matchs: (matches || []).length,
+          evenements: (events || []).length,
           abonnements: (abonnements || []).length,
           clubs: (clubs || []).length,
         },
         resumeCompta,
         donnees: {
           players: allPlayers,
-          matches: matches || [],
+          // Même collection Firestore : les événements ponctuels y sont aussi.
+          matches: [...(matches || []), ...(events || [])],
           abonnements: abonnements || [],
           clubs: clubs || [],
           settings: {

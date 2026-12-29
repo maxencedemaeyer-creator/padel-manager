@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
 import { cn, formatDateFR, formatTimeFR, clubNameOnly, getFirstName } from "../../lib/utils";
-import { hasMatchScore, getSetDisplay, getMatchTiming, getMatchStart, useNow } from "../../lib/matchLogic";
+import { hasMatchScore, getSetDisplay, getMatchTiming, getMatchStart, hasPresence, isEvent, isOneOff, useNow } from "../../lib/matchLogic";
 import { isCompositionPublished, setCompositionPublished } from "../../lib/composition";
 import {
   getConvocationOverride,
@@ -310,7 +310,7 @@ function ConvocationSettingsModal({ sessionMatches, onClose }) {
 // / Absents (en gras = déjà placé sur un terrain) et ajoute en dessous la
 // liste de ceux qui n'ont PAS encore répondu — pratique pour savoir qui
 // relancer. Un bouton en bas mène directement à « Modifier une présence ».
-function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
+export function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
   const { players } = useAppData();
   const { pending } = getAvailabilityGroups(sessionMatches, players);
   const waiting = pending
@@ -324,14 +324,16 @@ function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
       onClose={onClose}
       wide
       footer={
-        <button
-          type="button"
-          onClick={onEditPresence}
-          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-white hover:bg-sky-600 active:scale-[0.98] transition-all"
-        >
-          <Icon.Edit className="w-4 h-4" />
-          Modifier une présence
-        </button>
+        onEditPresence && (
+          <button
+            type="button"
+            onClick={onEditPresence}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-white hover:bg-sky-600 active:scale-[0.98] transition-all"
+          >
+            <Icon.Edit className="w-4 h-4" />
+            Modifier une présence
+          </button>
+        )
       }
     >
       <RespondedPlayersPanel sessionMatches={sessionMatches} />
@@ -343,9 +345,11 @@ function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
           {waiting.length ? waiting.join(", ") : "Tout le monde a répondu 🎉"}
         </p>
       </div>
-      <p className="text-[11px] text-[var(--color-text-faint)]">
-        En gras : joueurs déjà placés sur un terrain.
-      </p>
+      {!isEvent(sessionMatches[0]) && (
+        <p className="text-[11px] text-[var(--color-text-faint)]">
+          En gras : joueurs déjà placés sur un terrain.
+        </p>
+      )}
     </Modal>
   );
 }
@@ -356,12 +360,23 @@ function ResponsesModal({ sessionMatches, onClose, onEditPresence }) {
 // alors son aspect normal. Le liseré est une ombre interne ; l'ombre portée
 // habituelle de la carte est rappelée pour ne pas la perdre. Classes écrites
 // en entier (Tailwind ne détecte pas les chaînes construites).
-const ANSWERED_CARD_CLASS = {
-  present: "!bg-white !border-[#d9efe6] !pl-5 !shadow-[inset_5px_0_0_#10b981,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
-  absent: "!bg-white !border-[#f6dde1] !pl-5 !shadow-[inset_5px_0_0_#f43f5e,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
-  unknown: "!bg-white !border-[#f4e8c6] !pl-5 !shadow-[inset_5px_0_0_#f59e0b,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
-  [RESERVE_STATUS]: "!bg-white !border-[#e4def8] !pl-5 !shadow-[inset_5px_0_0_#8b5cf6,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+const ANSWERED_STRIPE_CLASS = {
+  present: "!pl-5 !shadow-[inset_5px_0_0_#10b981,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  absent: "!pl-5 !shadow-[inset_5px_0_0_#f43f5e,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  unknown: "!pl-5 !shadow-[inset_5px_0_0_#f59e0b,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
+  [RESERVE_STATUS]: "!pl-5 !shadow-[inset_5px_0_0_#8b5cf6,0_12px_32px_-8px_rgba(20,33,61,0.12)]",
 };
+const ANSWERED_TINT_CLASS = {
+  present: "!bg-white !border-[#d9efe6]",
+  absent: "!bg-white !border-[#f6dde1]",
+  unknown: "!bg-white !border-[#f4e8c6]",
+  [RESERVE_STATUS]: "!bg-white !border-[#e4def8]",
+};
+// Fond doré des matchs et événements ponctuels (29/12/2026), pour les
+// distinguer des matchs de la saison (fond blanc). Le liseré de réponse reste
+// affiché par-dessus.
+const ONE_OFF_CARD_CLASS =
+  "!border-[#E0AE35] !bg-[#FBE39A] !bg-gradient-to-br !from-[#FFF1BF] !to-[#F6D271]";
 
 // Émojis de fête collés à l'heure (même ligne, jamais coupés au milieu).
 function FestiveEmojis({ theme }) {
@@ -372,10 +387,45 @@ function FestiveEmojis({ theme }) {
   );
 }
 
-function useAnsweredCardClass(sessionMatches) {
+export function useAnsweredCardClass(sessionMatches) {
   const { players, connectedPlayer } = useAppData();
   const status = getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id];
-  return ANSWERED_CARD_CLASS[status] || "";
+  const oneOff = isOneOff(sessionMatches[0]);
+  if (!hasPresence(sessionMatches[0])) return ONE_OFF_CARD_CLASS; // simple rappel
+  return cn(
+    oneOff ? ONE_OFF_CARD_CLASS : ANSWERED_TINT_CLASS[status],
+    ANSWERED_STRIPE_CLASS[status]
+  );
+}
+
+// Mini-pastille à droite de la date et de l'heure d'une carte ponctuelle :
+// toujours sur une seule ligne.
+export function OneOffPill({ match }) {
+  if (!isOneOff(match)) return null;
+  return (
+    <span className="shrink-0 whitespace-nowrap text-[8px] leading-none font-bold uppercase text-amber-900 bg-white/70 border border-amber-400/60 px-1.5 py-[3px] rounded-full">
+      {isEvent(match) ? "Événement" : "Match ponctuel"}
+    </span>
+  );
+}
+
+// Lieu d'une carte ponctuelle, sous la date : ces rendez-vous peuvent avoir
+// lieu ailleurs que les matchs de l'abonnement. `children` : pastille de
+// réponse / « N terrains » (et flèche de préparation), à droite sur la même ligne (la ligne de la date est
+// ainsi réservée à la date et à la mini-pastille).
+export function OneOffInfo({ sessionMatches, className = "", children = null }) {
+  const first = sessionMatches[0];
+  if (!isOneOff(first)) return null;
+  const places = [...new Set(sessionMatches.map((m) => m.location).filter(Boolean))];
+  if (places.length === 0 && !children) return null;
+  return (
+    <div className={cn("flex items-center justify-between gap-2", className)}>
+      <span className="text-sm font-semibold text-amber-950 min-w-0 break-words">
+        {places.length > 0 && <>📍 {places.join(" · ")}</>}
+      </span>
+      {children && <div className="shrink-0">{children}</div>}
+    </div>
+  );
 }
 
 // `defaultExpanded` : ouvre d'emblée le volet de préparation (utilisé par la
@@ -408,44 +458,54 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
   // Décor festif automatique (Noël, Nouvel an) selon la date du match : dans la
   // carte, sans changer sa taille ni les couleurs de réponse.
   const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
+  const statusBadge = hasAnswered ? (
+    <span ref={setStatusSlot} className="flex items-center" />
+  ) : (
+    <Badge tone="neutral" className="!text-[10px] shrink-0">
+      {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+    </Badge>
+  );
+  const prepToggle = canPrepare && (
+    <button
+      type="button"
+      onClick={() => setPrepExpanded((v) => !v)}
+      aria-label={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
+      title={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
+      className="p-1.5 rounded-full bg-white border border-[var(--color-border)] text-[var(--color-text-dim)] hover:border-sky-300 hover:text-sky-700 active:scale-95 transition-all"
+    >
+      <Icon.Chevron
+        className={cn("w-3.5 h-3.5 transition-transform", prepExpanded && "rotate-90")}
+      />
+    </button>
+  );
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}
       <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
-        <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+        <div className={cn("flex flex-wrap min-w-0", isOneOff(first) ? "items-center gap-x-1.5 gap-y-1" : "items-baseline gap-2")}>
           <p className="pm-display font-bold text-base">
             {formatDateFR(first.date)} · {formatTimeFR(first.time)}
             {festive && <FestiveEmojis theme={festive} />}
           </p>
+          <OneOffPill match={first} />
           {published && !canPrepare && (
             <span className="text-[11px] font-semibold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full shrink-0">
               Suggestion de feuille de match
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {hasAnswered ? (
-            <span ref={setStatusSlot} className="flex items-center" />
-          ) : (
-            <Badge tone="neutral" className="!text-[10px] shrink-0">
-              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
-            </Badge>
-          )}
-          {canPrepare && (
-            <button
-              type="button"
-              onClick={() => setPrepExpanded((v) => !v)}
-              aria-label={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
-              title={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
-              className="p-1.5 rounded-full bg-white border border-[var(--color-border)] text-[var(--color-text-dim)] hover:border-sky-300 hover:text-sky-700 active:scale-95 transition-all"
-            >
-              <Icon.Chevron
-                className={cn("w-3.5 h-3.5 transition-transform", prepExpanded && "rotate-90")}
-              />
-            </button>
-          )}
+        <div className="flex items-center gap-1.5 shrink-0 empty:hidden">
+          {!isOneOff(first) && statusBadge}
+          {!isOneOff(first) && prepToggle}
         </div>
       </div>
+
+      <OneOffInfo sessionMatches={sessionMatches} className="mb-3">
+        <div className="flex items-center gap-1.5">
+          {statusBadge}
+          {prepToggle}
+        </div>
+      </OneOffInfo>
 
       {canPrepare && prepExpanded && <AdminSessionBar sessionMatches={sessionMatches} />}
 
@@ -471,7 +531,7 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
 // non publiée / reste de la saison). Même présentation que SessionCard : date et
 // heure à gauche, pastille de réponse à droite (ou « N terrains » tant que le
 // joueur n'a pas répondu), carte teintée selon la réponse. Le lieu n'est plus
-// affiché (29/11/2026).
+// affiché (29/11/2026), sauf pour un match ponctuel (voir OneOffInfo).
 function AvailabilityOnlyCard({ sessionMatches }) {
   const { players, connectedPlayer, festiveEnabled } = useAppData();
   const [statusSlot, setStatusSlot] = useState(null);
@@ -481,24 +541,31 @@ function AvailabilityOnlyCard({ sessionMatches }) {
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id]
   );
   const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
+  const statusBadge = hasAnswered ? (
+    <span ref={setStatusSlot} className="flex items-center" />
+  ) : (
+    <Badge tone="neutral" className="!text-[10px] shrink-0">
+      {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+    </Badge>
+  );
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <p className="pm-display font-bold text-base">
-          {formatDateFR(first.date)} · {formatTimeFR(first.time)}
-          {festive && <FestiveEmojis theme={festive} />}
-        </p>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {hasAnswered ? (
-            <span ref={setStatusSlot} className="flex items-center" />
-          ) : (
-            <Badge tone="neutral" className="!text-[10px] shrink-0">
-              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
-            </Badge>
-          )}
+        <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap min-w-0">
+          <p className="pm-display font-bold text-base">
+            {formatDateFR(first.date)} · {formatTimeFR(first.time)}
+            {festive && <FestiveEmojis theme={festive} />}
+          </p>
+          <OneOffPill match={first} />
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0 empty:hidden">
+          {!isOneOff(first) && statusBadge}
         </div>
       </div>
+      <OneOffInfo sessionMatches={sessionMatches} className="mb-3">
+        {statusBadge}
+      </OneOffInfo>
       <AvailabilityButtons
         sessionMatches={sessionMatches}
         statusSlot={hasAnswered ? statusSlot : null}
@@ -548,7 +615,7 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
 
     if (isFinished && (participated || isStaff)) {
       return (
-        <Card className="p-4 pm-rise">
+        <Card className={cn("p-4 pm-rise", isOneOff(first) && ONE_OFF_CARD_CLASS)}>
           <div className="mb-2.5 flex items-start justify-between gap-2">
             {dateLine}
             {isStaff && (
@@ -576,7 +643,7 @@ export function AvailabilitySessionCard({ sessionMatches, restOfSeason = false, 
     if (isFinished) {
       return (
         <>
-          <Card className="p-4 pm-rise">
+          <Card className={cn("p-4 pm-rise", isOneOff(first) && ONE_OFF_CARD_CLASS)}>
             <button
               type="button"
               onClick={() => setShowResult(true)}

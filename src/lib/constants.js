@@ -60,6 +60,9 @@ export const AVATAR_COLOR_CHOICES = [
 
 // Fenêtres/délais réglables — voir README pour ce que chacun contrôle.
 export const MATCH_DURATION_MINUTES = 60;
+// Un événement ponctuel (soirée, repas…) dure plus longtemps qu'un match : il
+// reste dans « À venir » pendant ce délai après son heure de début.
+export const EVENT_DURATION_MINUTES = 6 * 60;
 export const SELF_REGISTRATION_WINDOW_DAYS = 14;
 export const WITHDRAWAL_RESOLVE_DELAY_MINUTES = 3;
 export const WITHDRAWAL_ALERT_WINDOW_HOURS = 72;

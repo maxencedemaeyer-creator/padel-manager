@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Onglet "Matchs" — bandeau personnel, dernier match joué, prochains matchs
 // (les 2 prochaines dates, dans un horizon de 15 jours), reste de la saison,
-// création d'un match ponctuel (admin).
+// bouton « + » : création d'un match ou d'un événement ponctuel (admin, coach).
 // ─────────────────────────────────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { cn } from "../lib/utils";
@@ -22,6 +22,7 @@ import { MyMatchSummary } from "../components/matches/MyMatchSummary";
 import { SessionCard, LastMatchCard, AvailabilitySessionCard } from "../components/matches/SessionCard";
 import { CourtPanel } from "../components/matches/CourtPanel";
 import { CreateMatchModal } from "../components/matches/CreateMatchModal";
+import { CreateChoiceModal, EventCard, EventFormModal } from "../components/matches/EventCard";
 
 // Nombre max de jours après la date de connexion pendant lesquels un match à
 // venir peut apparaître dans "Prochains matchs".
@@ -41,10 +42,12 @@ const LAST_MATCH_WINDOW_DAYS = 15;
 const REST_OF_SEASON_PAGE_SIZE = 10;
 
 export function MatchesView() {
-  const { matches: allMatches, abonnements, perms, connectedPlayer, players } = useAppData();
+  const { matches: allMatches, events, abonnements, perms, connectedPlayer, players } = useAppData();
   const now = useNow();
   const [filter, setFilter] = useState("upcoming");
-  const [showCreateMatch, setShowCreateMatch] = useState(false);
+  // Bouton « + » : null (fermé) | "choice" | "match" | "event".
+  const [creating, setCreating] = useState(null);
+  const closeCreate = () => setCreating(null);
   // Réinitialisé à REST_OF_SEASON_PAGE_SIZE à chaque bascule "À venir" /
   // "Terminés" (voir handleFilterChange plus bas), pour ne jamais se
   // retrouver bloqué sur un onglet qui affiche 0 carte alors qu'il y en a.
@@ -168,8 +171,19 @@ export function MatchesView() {
     };
   }, [allMatches, abonnements, perms.manageTBDMatches, connectedPlayer.id, players, now, filter]);
 
-  const visibleOtherSessions = otherSessions.slice(0, restOfSeasonVisibleCount);
-  const remainingOtherSessionsCount = otherSessions.length - visibleOtherSessions.length;
+  // Liste affichée : sessions de match et événements ponctuels mélangés, dans
+  // l'ordre chronologique. Les « prochains matchs » sont toujours visibles ; la
+  // pagination porte sur le reste.
+  const nextItems = filter === "upcoming" ? nextSessions : [];
+  const listItems = [
+    ...nextItems.map((session) => ({ kind: "next", session })),
+    ...otherSessions.map((session) => ({ kind: "other", session })),
+    ...(events || [])
+      .filter((e) => (getMatchTiming(e, now) === "finished") === (filter === "done"))
+      .map((e) => ({ kind: "event", session: [e] })),
+  ].sort((a, b) => getMatchStart(a.session[0]) - getMatchStart(b.session[0]));
+  const visibleItems = listItems.slice(0, nextItems.length + restOfSeasonVisibleCount);
+  const remainingItemsCount = listItems.length - visibleItems.length;
 
   return (
     <div className="px-4 pt-4 pb-28 relative min-h-[70vh]">
@@ -214,7 +228,7 @@ export function MatchesView() {
           </div>
         </div>
 
-        {(filter === "done" || nextGroup.length === 0) && otherSessions.length === 0 ? (
+        {listItems.length === 0 ? (
           <EmptyState
             icon={<Icon.Calendar className="w-6 h-6" />}
             title={
@@ -230,28 +244,21 @@ export function MatchesView() {
                 : notFinished.length > 0
                 ? "Le prochain match programmé a lieu dans plus de 15 jours."
                 : perms.createMatch
-                ? "Créez un match ponctuel avec le bouton + ci-dessous, ou lancez une saison complète depuis l'onglet Administration."
+                ? "Créez un match ou un événement ponctuel avec le bouton + ci-dessous, ou lancez une saison complète depuis l'onglet Administration."
                 : "Revenez plus tard, l'administrateur programmera bientôt de nouveaux matchs."
             }
           />
         ) : (
           <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
-            {filter === "upcoming" && nextSessions.map((session) => {
-              const key = `next|${session[0].date}|${session[0].time}`;
+            {visibleItems.map(({ kind, session }) => {
+              const key = `${kind}|${session[0].id}`;
+              if (kind === "event") return <EventCard key={key} event={session[0]} now={now} />;
+              const restOfSeason = kind === "other";
               // La disposition du terrain (qui joue où) ne s'affiche plus
               // automatiquement : elle reste masquée aux joueurs tant que
               // l'administrateur n'a pas cliqué sur "Publier la
               // composition" pour cette session — lui, garde toujours la
               // vue complète pour pouvoir composer les équipes tranquillement.
-              const showComposition = perms.seeUnpublishedComposition || isCompositionPublished(session);
-              return showComposition ? (
-                <SessionCard key={key} sessionMatches={session} now={now} />
-              ) : (
-                <AvailabilitySessionCard key={key} sessionMatches={session} />
-              );
-            })}
-            {visibleOtherSessions.map((session) => {
-              const key = `other|${session[0].date}|${session[0].time}`;
               // Un match déjà terminé garde son affichage résultat habituel
               // (score compact) quel que soit l'état de publication — la
               // publication ne concerne que la composition d'un match à
@@ -268,12 +275,12 @@ export function MatchesView() {
                 <AvailabilitySessionCard
                   key={key}
                   sessionMatches={session}
-                  restOfSeason
+                  restOfSeason={restOfSeason}
                   now={now}
                 />
               );
             })}
-            {remainingOtherSessionsCount > 0 && (
+            {remainingItemsCount > 0 && (
               <button
                 type="button"
                 onClick={() =>
@@ -281,8 +288,8 @@ export function MatchesView() {
                 }
                 className="w-full lg:col-span-full py-3 rounded-2xl bg-[var(--color-surface)] border border-[var(--color-border)] text-sm font-semibold text-[var(--color-text-dim)] hover:border-[var(--color-lime)]/50 active:scale-[0.98] transition-all"
               >
-                Charger plus ({remainingOtherSessionsCount} restant
-                {remainingOtherSessionsCount > 1 ? "s" : ""})
+                Charger plus ({remainingItemsCount} restant
+                {remainingItemsCount > 1 ? "s" : ""})
               </button>
             )}
           </div>
@@ -308,8 +315,8 @@ export function MatchesView() {
 
       {perms.createMatch && (
         <button
-          onClick={() => setShowCreateMatch(true)}
-          aria-label="Créer un match ponctuel"
+          onClick={() => setCreating("choice")}
+          aria-label="Ajouter un match ou un événement ponctuel"
           // (19/10/2026) Position calée au-dessus de la barre de navigation,
           // y compris sur les iPhone avec barre d'accueil (zone "safe-area").
           className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-20 w-14 h-14 rounded-full bg-sky-200 text-sky-900 flex items-center justify-center shadow-lg shadow-sky-300/50 active:scale-95 transition-all"
@@ -318,7 +325,9 @@ export function MatchesView() {
         </button>
       )}
 
-      {showCreateMatch && <CreateMatchModal onClose={() => setShowCreateMatch(false)} />}
+      {creating === "choice" && <CreateChoiceModal onPick={setCreating} onClose={closeCreate} />}
+      {creating === "match" && <CreateMatchModal onClose={closeCreate} />}
+      {creating === "event" && <EventFormModal onClose={closeCreate} />}
     </div>
   );
 }

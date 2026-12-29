@@ -12,6 +12,7 @@ import {
   getMatchStart,
   getMatchTiming,
   groupMatchesBySession,
+  hasPresence,
   isPlayerMatchCreditor,
 } from "../../lib/matchLogic";
 import { getSessionAvailability } from "../../lib/availability";
@@ -39,7 +40,7 @@ function shortCourt(location) {
 }
 
 export function MyMatchSummary({ now }) {
-  const { connectedPlayer, players, matches, perms, presenceWindowDays, setView } = useAppData();
+  const { connectedPlayer, players, matches, events, perms, presenceWindowDays, setView } = useAppData();
   // (19/09/2026) Le lien "Voir mon ranking →" a été retiré de ce bandeau :
   // pour consulter son ranking, le joueur passe par l'onglet "Mon profil".
 
@@ -160,6 +161,18 @@ export function MyMatchSummary({ now }) {
     return isConvocationOpen(session, now, presenceWindowDays);
   };
   const needsPresenceReminder = nextSessions.some(sessionNeedsAnswer);
+
+  // Prochain événement ponctuel (soirée…) auquel le joueur n'a pas répondu.
+  const eventToAnswer = (events || [])
+    .filter((e) => getMatchTiming(e, now) === "upcoming" && hasPresence(e) && sessionNeedsAnswer([e]))
+    .sort((a, b) => getMatchStart(a) - getMatchStart(b))[0];
+
+  // Événement « pour info » (sans présences) dans les 7 prochains jours.
+  const eventReminder = (events || [])
+    .filter(
+      (e) => !hasPresence(e) && getMatchTiming(e, now) === "upcoming" && daysUntilMatch(e, now) <= 7
+    )
+    .sort((a, b) => getMatchStart(a) - getMatchStart(b))[0];
 
   // Deux niveaux de rappel (29/11/2026) :
   // - GRAND bandeau d'alerte : le joueur n'a pas répondu à la PROCHAINE séance
@@ -339,6 +352,20 @@ export function MyMatchSummary({ now }) {
         {showSoftReminder && (
           <p className="text-sm bg-amber-400/20 border border-amber-300/30 rounded-xl px-2.5 py-1.5">
             ⏰ N'oubliez pas d'indiquer votre présence pour les prochains matchs !
+          </p>
+        )}
+
+        {eventToAnswer && (
+          <p className="text-sm bg-amber-400/20 border border-amber-300/30 rounded-xl px-2.5 py-1.5">
+            🎉 {eventToAnswer.title} le {formatDateFR(eventToAnswer.date)} : indiquez si vous serez là !
+          </p>
+        )}
+
+        {eventReminder && (
+          <p className="text-[11px] leading-4">
+            📌 À noter : <span className="font-semibold">{eventReminder.title}</span>,{" "}
+            {formatDateFR(eventReminder.date)} à {formatTimeFR(eventReminder.time)}
+            {eventReminder.location ? ` – ${eventReminder.location}` : ""}.
           </p>
         )}
 

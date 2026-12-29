@@ -20,6 +20,7 @@ Aucun framework backend classique : les seuls endpoints serveur sont les 2 fonct
 ## Fonctionnalités
 
 - **Matchs / saisons** — création de séances récurrentes ("Saison") ou ponctuelles, plusieurs terrains par créneau, présence des joueurs (Présent / Absent / Je ne sais pas), composition des équipes par l'admin avec publication manuelle (les joueurs ne voient la composition qu'une fois publiée), auto-inscription sur une place libre une fois la compo publiée, encodage du score et détection des désinscriptions tardives.
+- **Événements ponctuels** — soirée, repas… créés avec le bouton « + » de l'onglet Matchs (admin, coach) : titre, lieu, infos et présences, sans terrain ni score. Comme les matchs ponctuels : carte dorée, lieu affiché, hors comptabilité.
 - **Équipe** — fiche par joueur (niveau, main dominante, côté préféré, fédération, avatar), historique conservé même après suppression (archivage, jamais de suppression réelle).
 - **Statistiques** ("Mon profil") — victoires/défaites, forme récente, coéquipier fétiche, duo gagnant, "bête noire", face-à-face entre deux joueurs.
 - **Comptabilité** — suivi des avances faites au club par les "créanciers" et des remboursements dus par les autres joueurs, entièrement basé sur les paiements confirmés match par match (aucun ajustement manuel possible, par choix — voir `claude/accounting-module-notes.md` dans le projet Claude pour l'historique de cette décision). Vue personnelle ("Ma comptabilité") pour chaque créancier, vue globale en lecture seule pour l'admin ("Administration").

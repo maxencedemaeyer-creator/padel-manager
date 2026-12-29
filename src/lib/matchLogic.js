@@ -3,13 +3,39 @@
 // le terrain, regroupement par session. Aucune donnée Firestore ici.
 // ─────────────────────────────────────────────────────────────────────────
 import { useState, useEffect } from "react";
-import { MATCH_DURATION_MINUTES, COURT_SLOT_DEFS } from "./constants";
+import { MATCH_DURATION_MINUTES, EVENT_DURATION_MINUTES, COURT_SLOT_DEFS } from "./constants";
+
+// ── Matchs et événements ponctuels (29/12/2026, bouton « + ») ───────────
+// Trois types de documents dans la collection "matches" :
+//   "Saison"    : match d'un abonnement — le SEUL type pris en compte par la
+//                 comptabilité (voir stats.js et settlement.js) ;
+//   "Ponctuel"  : match isolé, hors comptabilité ;
+//   "Événement" : soirée, repas… : un titre, un lieu et des présences, sans
+//                 terrain ni score. Séparé des matchs dès App.tsx (`events` /
+//                 `matches` dans le contexte) : la compta, les stats, le niveau
+//                 et les jeux ne le reçoivent donc jamais.
+export const ONE_OFF_MATCH_TYPE = "Ponctuel";
+export const EVENT_TYPE = "Événement";
+export function isEvent(match) {
+  return match?.type === EVENT_TYPE;
+}
+// Un événement créé sans système de présences (`presenceEnabled: false`) est un
+// simple rappel dans l'agenda : personne n'a à y répondre.
+export function hasPresence(match) {
+  return !(isEvent(match) && match.presenceEnabled === false);
+}
+export function isOneOff(match) {
+  return match?.type === ONE_OFF_MATCH_TYPE || isEvent(match);
+}
 
 export function getMatchStart(match) {
   return new Date(`${match.date}T${match.time || "00:00"}:00`);
 }
 export function getMatchEnd(match) {
-  return new Date(getMatchStart(match).getTime() + MATCH_DURATION_MINUTES * 60000);
+  return new Date(
+    getMatchStart(match).getTime() +
+      (isEvent(match) ? EVENT_DURATION_MINUTES : MATCH_DURATION_MINUTES) * 60000
+  );
 }
 
 export function daysUntilMatch(match, now) {
@@ -170,7 +196,18 @@ export function groupMatchesBySession(matches) {
     // matchs sans clubId (créés avant cette fonctionnalité) partagent tous
     // le même repère "__legacy__" pour continuer à se regrouper exactement
     // comme avant (aucune régression sur les données existantes).
-    const key = `${m.date}|${m.time}|${m.clubId || "__legacy__"}`;
+    //
+    // Un match ponctuel n'a pas de clubId : on le regroupe par lieu (sans le
+    // numéro de terrain), pour ne jamais fusionner deux matchs ponctuels joués
+    // à la même heure à deux endroits différents, ni un ponctuel et la saison.
+    const place =
+      m.type === ONE_OFF_MATCH_TYPE
+        ? `ponctuel:${(m.location || "")
+            .replace(/\s*[-—]?\s*Terrain\s*\d+\s*$/i, "")
+            .trim()
+            .toLowerCase()}`
+        : m.clubId || "__legacy__";
+    const key = `${m.date}|${m.time}|${place}`;
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(m);
   });
