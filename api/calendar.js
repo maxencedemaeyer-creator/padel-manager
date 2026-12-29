@@ -56,6 +56,9 @@ async function loadClubData(db) {
       id: d.id,
       name: d.data().name || "",
       address: d.data().address || "",
+      info: d.data().info || "",
+      lat: d.data().lat ?? null,
+      lng: d.data().lng ?? null,
     })),
   };
   const generatedAt = Date.now();

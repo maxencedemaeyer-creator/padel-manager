@@ -18,6 +18,7 @@ import { logActivity, matchLabel } from "../../lib/activityLog";
 import { useAppData } from "../../context/AppContext";
 import Icon from "../icons/Icon";
 import { Button, Card, Field, Modal, Switch, inputClass } from "../ui";
+import { LocationPicker, initialLocation } from "../clubs/LocationPicker";
 import { AvailabilityButtons, InvitePlayersModal, ManagePresenceModal } from "./Availability";
 import { OneOffInfo, OneOffPill, ResponsesModal, useAnsweredCardClass } from "./SessionCard";
 
@@ -69,7 +70,7 @@ export function EventFormModal({ event = null, onClose }) {
   const [title, setTitle] = useState(event?.title || "");
   const [date, setDate] = useState(event?.date || todayISO());
   const [time, setTime] = useState(event?.time || "20:00");
-  const [location, setLocation] = useState(event?.location || "");
+  const [place, setPlace] = useState(() => initialLocation(event));
   const [note, setNote] = useState(event?.note || "");
   const [presenceEnabled, setPresenceEnabled] = useState(event ? hasPresence(event) : true);
   const [saving, setSaving] = useState(false);
@@ -86,7 +87,8 @@ export function EventFormModal({ event = null, onClose }) {
       title: title.trim(),
       date,
       time,
-      location: location.trim(),
+      ...place,
+      location: place.location.trim(),
       note: note.trim(),
       presenceEnabled,
     };
@@ -156,14 +158,7 @@ export function EventFormModal({ event = null, onClose }) {
           />
         </Field>
       </div>
-      <Field label="Lieu">
-        <input
-          className={inputClass}
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Ex. Restaurant, adresse…"
-        />
-      </Field>
+      <LocationPicker value={place} onChange={setPlace} />
       <Field label="Infos (optionnel)">
         <textarea
           className={cn(inputClass, "resize-none")}

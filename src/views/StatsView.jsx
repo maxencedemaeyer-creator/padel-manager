@@ -43,6 +43,7 @@ import { MyDebtsModal } from "../components/accounting/MyDebtsModal";
 import { RankingHistoryModal } from "../components/players/PlayerRow";
 import { CalendarSyncCard } from "../components/players/CalendarSyncCard";
 import { PartnerChoiceCard } from "../components/players/PartnerChoiceCard";
+import { ManageClubsModal } from "../components/clubs/ManageClubsModal";
 import { PlayerLinksCard } from "../components/admin/PlayerLinksCard";
 import { logActivity } from "../lib/activityLog";
 
@@ -552,6 +553,7 @@ export function StatsView() {
   );
 
   const [showSettings, setShowSettings] = useState(false);
+  const [showClubs, setShowClubs] = useState(false);
   const [showRankingInfo, setShowRankingInfo] = useState(false);
   const [showRankingHistory, setShowRankingHistory] = useState(false);
   const [showFormInfo, setShowFormInfo] = useState(false);
@@ -1155,6 +1157,24 @@ export function StatsView() {
           <div className="mt-8">
             <h3 className="pm-display font-bold text-lg text-white mb-3">Coach</h3>
             <PlayerLinksCard players={players} matches={matches} countersOnly />
+            {perms.manageClubs && (
+              <button
+                type="button"
+                onClick={() => setShowClubs(true)}
+                className="block w-full text-left mt-4 active:scale-[0.99] transition-transform"
+              >
+                <Card className="p-5 flex items-center gap-3">
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-sm font-bold">Gérer les clubs</span>
+                    <span className="block text-xs text-[var(--color-text-dim)] mt-0.5">
+                      Adresse, position et infos pratiques
+                    </span>
+                  </span>
+                  <Icon.Chevron className="w-4 h-4 text-[var(--color-text-faint)] shrink-0" />
+                </Card>
+              </button>
+            )}
+            {showClubs && <ManageClubsModal onClose={() => setShowClubs(false)} />}
           </div>
         )}
       </div>

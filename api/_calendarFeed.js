@@ -7,6 +7,8 @@
 // importent React et le SDK navigateur, inutilisables côté serveur : si l'une
 // change là-bas (durée d'un match, regroupement en sessions…), la changer ici.
 // ─────────────────────────────────────────────────────────────────────────
+import { googleMapsUrl, hasCoords, wazeUrl } from "../src/lib/mapLinks.js";
+
 const TIME_ZONE = "Europe/Brussels";
 const EVENT_TYPE = "Événement";
 const ONE_OFF_MATCH_TYPE = "Ponctuel";
@@ -106,6 +108,9 @@ export function slimMatch(id, m) {
     location: m.location || "",
     court: m.court ?? null,
     clubId: m.clubId || null,
+    locationClubId: m.locationClubId || null,
+    lat: m.locationLat ?? null,
+    lng: m.locationLng ?? null,
     title: m.title || "",
     note: m.note || "",
     presenceEnabled: m.presenceEnabled !== false,
@@ -170,17 +175,43 @@ function playerStatus(session, player, finished) {
   return "pending";
 }
 
-// Équipes, uniquement si l'admin a publié la composition de toute la séance.
+// Équipes (sans numéro de terrain, inutile d'après Max), uniquement si l'admin a publié la composition de toute la séance.
 function compositionLines(session) {
   const names = (m, team) =>
     m.participants.filter((p) => p.team === team).map((p) => firstName(p.name)).join(" & ") || "?";
   return session
     .filter((m) => m.participants.length > 0)
-    .map((m) => {
-      const teams = `${names(m, "A")} vs ${names(m, "B")}`;
-      const court = courtLabel(m);
-      return court ? `${court} : ${teams}` : teams;
-    });
+    .map((m) => `${names(m, "A")} vs ${names(m, "B")}`);
+}
+
+// Fiche du club : saison, ou club choisi pour un match / événement ponctuel.
+// À défaut (anciens ponctuels), si le lieu tapé porte exactement son nom.
+function findClub(match, clubs) {
+  const id = match.clubId || match.locationClubId;
+  if (!id && hasCoords(match)) return null; // adresse précise saisie à la main
+  const typed = placeWithoutCourt(match.location).toLowerCase();
+  return (
+    clubs.find((c) => c.id === id) ||
+    (typed && clubs.find((c) => c.name.trim().toLowerCase() === typed)) ||
+    null
+  );
+}
+
+// Lieu : texte affiché, et position exacte (propriété Apple → carte et
+// itinéraire en un geste ; GEO → les autres agendas).
+function locationLines(place) {
+  const text = [place.name, place.address].filter(Boolean).join(", ");
+  if (!text) return [];
+  const lines = [`LOCATION:${escapeText(text)}`];
+  if (hasCoords(place)) {
+    const param = (value) => `"${String(value).replace(/["\r\n]/g, " ")}"`;
+    lines.push(
+      `GEO:${place.lat};${place.lng}`,
+      `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-ADDRESS=${param(place.address || place.name)};` +
+        `X-APPLE-RADIUS=100;X-TITLE=${param(place.name || place.address)}:geo:${place.lat},${place.lng}`
+    );
+  }
+  return lines;
 }
 
 const STATUS_TEXT = {
@@ -190,34 +221,38 @@ const STATUS_TEXT = {
     "❓ On attend ta réponse ! Ouvre l'app et indique Présent ou Absent. Si tu réponds Absent, ce rendez-vous disparaît de ton calendrier.",
 };
 
-function sessionToVevent({ session, status, playerId, clubsById, appUrl, stamp }) {
+function sessionToVevent({ session, status, clubs, appUrl, stamp }) {
   const first = session[0];
   const event = first.type === EVENT_TYPE;
   const pending = status === "pending";
 
+  const club = findClub(first, clubs);
+  const place = club || {
+    name: event ? first.location : placeWithoutCourt(first.location),
+    lat: first.lat,
+    lng: first.lng,
+  };
+
   let summary;
-  let location;
   const description = [];
   if (event) {
     summary = `🎉 ${first.title || "Événement"}${pending ? " (à confirmer)" : ""}`;
-    location = first.location;
     if (first.note) description.push(first.note, "");
     if (status === "playing") description.push("✅ Tu viens.");
     if (pending) description.push(STATUS_TEXT.pending);
   } else {
     const published = session.every((m) => m.published);
-    const club = clubsById[first.clubId];
-    const place = club?.name || placeWithoutCourt(first.location);
-    const mine = session.find((m) => m.participants.some((p) => p.playerId === playerId));
-    const myCourt = published && mine ? courtLabel(mine) : null;
     const suffix = { reserve: " (réserve)", pending: " (à confirmer)" }[status] || "";
-    summary = `${pending ? "❓" : "🎾"} Padel${suffix}${myCourt ? ` · ${myCourt}` : ""}`;
-    location = [place, club?.address].filter(Boolean).join(", ");
+    summary = `${pending ? "❓" : "🎾"} Padel${suffix}`;
     description.push(STATUS_TEXT[status]);
     if (published) {
       const lines = compositionLines(session);
       if (lines.length > 0) description.push("", ...lines);
     }
+  }
+  if (club?.info) description.push("", `ℹ️ ${club.info}`);
+  if (place.name || place.address) {
+    description.push("", `🚗 Waze : ${wazeUrl(place)}`, `🗺️ Google Maps : ${googleMapsUrl(place)}`);
   }
   description.push("", `Ouvrir l'app : ${appUrl}`);
 
@@ -238,7 +273,7 @@ function sessionToVevent({ session, status, playerId, clubsById, appUrl, stamp }
     `DTSTAMP:${stamp}`,
     ...times,
     `SUMMARY:${escapeText(summary)}`,
-    ...(location ? [`LOCATION:${escapeText(location)}`] : []),
+    ...locationLines(place),
     `DESCRIPTION:${escapeText(description.join("\n").trim())}`,
     `URL:${appUrl}`,
     `STATUS:${pending ? "TENTATIVE" : "CONFIRMED"}`,
@@ -252,7 +287,6 @@ function sessionToVevent({ session, status, playerId, clubsById, appUrl, stamp }
 // ce qui efface proprement les matchs de son téléphone).
 export function buildCalendar({ matches, clubs, player, appUrl, generatedAt, now = new Date() }) {
   const nowLocal = brusselsNow(now);
-  const clubsById = Object.fromEntries((clubs || []).map((c) => [c.id, c]));
   const stamp = icsUtc(generatedAt);
   const events = [];
   if (player) {
@@ -263,7 +297,7 @@ export function buildCalendar({ matches, clubs, player, appUrl, generatedAt, now
       const status = playerStatus(session, player, addMinutes(start, duration) <= nowLocal);
       if (!status) return;
       events.push(
-        ...sessionToVevent({ session, status, playerId: player.id, clubsById, appUrl, stamp })
+        ...sessionToVevent({ session, status, clubs, appUrl, stamp })
       );
     });
   }
