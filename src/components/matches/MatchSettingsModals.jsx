@@ -6,6 +6,7 @@ import { useState } from "react";
 import { doc, updateDoc, writeBatch } from "firebase/firestore";
 import { db } from "../../firebase";
 import { formatDateFR } from "../../lib/utils";
+import { ONE_OFF_MATCH_TYPE } from "../../lib/matchLogic";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel } from "../../lib/activityLog";
 import Icon from "../icons/Icon";
@@ -19,6 +20,10 @@ export function EditMatchDateTimeModal({ match, onClose }) {
   // erreur l'ancienne par inadvertance.
   const [date, setDate] = useState(match.dateTBD ? "" : match.date);
   const [time, setTime] = useState(match.dateTBD ? "" : match.time);
+  // Le lieu d'un match ponctuel est libre : on peut le corriger ici. Celui d'un
+  // match de saison vient de l'abonnement et n'est jamais modifié.
+  const isPonctuel = match.type === ONE_OFF_MATCH_TYPE;
+  const [location, setLocation] = useState(match.location || "");
   const [saving, setSaving] = useState(false);
 
   // Un report à une AUTRE date (pas juste un changement d'heure le même
@@ -40,6 +45,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
       // date inconnue" : on lui attribue ici une vraie date, il ressort donc
       // de la section "Matchs à reprogrammer".
       const updates = { date, time, dateTBD: false };
+      if (isPonctuel) updates.location = location.trim();
       if (dateChanged) {
         updates.participants = [];
         updates.availability = {};
@@ -48,7 +54,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
       await updateDoc(doc(db, "matches", match.id), updates);
       logActivity(
         "match",
-        `Match déplacé : ${matchLabel(match)} → ${matchLabel({ ...match, date, time })}`
+        `Match déplacé : ${matchLabel(match)} → ${matchLabel({ ...match, ...updates })}`
       );
       onClose();
     } catch (error) {
@@ -98,7 +104,7 @@ export function EditMatchDateTimeModal({ match, onClose }) {
 
   return (
     <Modal
-      title="Modifier la date et l'heure"
+      title={isPonctuel ? "Modifier la date, l'heure et le lieu" : "Modifier la date et l'heure"}
       onClose={onClose}
       footer={
         <>
@@ -129,6 +135,16 @@ export function EditMatchDateTimeModal({ match, onClose }) {
           />
         </Field>
       </div>
+      {isPonctuel && (
+        <Field label="Lieu">
+          <input
+            className={inputClass}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Ex. Club VG — Terrain 2"
+          />
+        </Field>
+      )}
       {dateChanged && (
         <p className="mt-3 text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
           ⚠️ Ce match change de date : les présences déjà répondues et la

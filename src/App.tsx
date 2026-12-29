@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { useState, useEffect, useMemo, lazy, Suspense } from "react";
 import { useMatches, useAppSettings, useAbonnements, useClubs } from "./hooks/useFirestoreData";
+import { isEvent } from "./lib/matchLogic";
 import { useWithdrawalWatcher } from "./lib/withdrawalWatcher";
 import { usePresenceAutoAbsentWatcher } from "./lib/presenceWatcher";
 import { AppDataContext, useAppData } from "./context/AppContext";
@@ -163,7 +164,20 @@ const VIEW_STORAGE_KEY = "pm-active-view";
 const VALID_VIEWS = ["matches", "players", "stats", "accounting", "game-center", "admin"];
 
 function MainApp() {
-  const matchesHook = useMatches();
+  const allMatchesHook = useMatches();
+  // Les événements ponctuels (soirées…) sont stockés dans la même collection
+  // que les matchs, mais séparés ICI, une fois pour toutes : `matches` n'en
+  // contient jamais, donc la compta, les stats, le niveau, les jeux et les
+  // watchers ne peuvent pas les compter par erreur. Seul l'onglet Matchs (et la
+  // sauvegarde) lit `events`.
+  const matchesHook = useMemo(
+    () => ({
+      loading: allMatchesHook.loading,
+      matches: allMatchesHook.matches.filter((m) => !isEvent(m)),
+      events: allMatchesHook.matches.filter((m) => isEvent(m)),
+    }),
+    [allMatchesHook.matches, allMatchesHook.loading]
+  );
   const settingsHook = useAppSettings();
   const abonnementsHook = useAbonnements();
   const clubsHook = useClubs();
@@ -222,6 +236,7 @@ function MainApp() {
     () => ({
       ...appData,
       matches: matchesHook.matches,
+      events: matchesHook.events,
       gameCenterEnabled: settingsHook.settings.gameCenterEnabled,
       maintenanceEnabled: settingsHook.settings.maintenanceEnabled,
       presenceWindowDays: settingsHook.settings.presenceWindowDays,
@@ -246,6 +261,7 @@ function MainApp() {
     [
       appData,
       matchesHook.matches,
+      matchesHook.events,
       settingsHook.settings.gameCenterEnabled,
       settingsHook.settings.maintenanceEnabled,
       settingsHook.settings.presenceWindowDays,

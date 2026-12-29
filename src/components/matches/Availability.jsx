@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { cn, formatDateFR, formatTimeFR, clubNameOnly, getFirstName } from "../../lib/utils";
-import { useNow, getMatchTiming } from "../../lib/matchLogic";
+import { useNow, getMatchTiming, isEvent } from "../../lib/matchLogic";
 import {
   AVAILABILITY_STATUSES,
   RESERVE_STATUS,
@@ -446,10 +446,12 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
   // (Présents / Absents / En attente). Plusieurs clubs possibles si les
   // terrains de la session sont répartis sur plusieurs sites.
   const firstMatch = sessionMatches?.[0] || {};
+  const event = isEvent(firstMatch);
   const sessionClubs = [
     ...new Set((sessionMatches || []).map((m) => clubNameOnly(m.location)).filter(Boolean)),
   ];
   const sessionInfo = [
+    firstMatch.title,
     formatDateFR(firstMatch.date),
     formatTimeFR(firstMatch.time),
     sessionClubs.join(" / "),
@@ -461,7 +463,9 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
   // les joueurs connectés (simple partage de texte, aucune donnée modifiée).
   const canShareLists = true;
   const lockMessage = isPostMatchLocked
-    ? "Le match a commencé — votre présence n'est plus modifiable. Contactez l'administrateur si besoin."
+    ? event
+      ? "L'événement a commencé — votre présence n'est plus modifiable. Contactez l'administrateur si besoin."
+      : "Le match a commencé — votre présence n'est plus modifiable. Contactez l'administrateur si besoin."
     : isPreMatchFrozen
     ? `Trop proche du match (moins de ${presenceLockHours}h) pour changer seul votre présence — prévenez l'équipe sur WhatsApp, ou contactez l'administrateur.`
     : "";
@@ -498,6 +502,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
         (m.participants || []).some((p) => p.playerId === connectedPlayer.id)
     );
   const canClaimSlot =
+    !event &&
     myStatus === "present" &&
     (!connectedPlayer.isOccasional || isInvited) &&
     sessionTiming === "upcoming" &&
@@ -700,7 +705,7 @@ export function AvailabilityButtons({ sessionMatches, statusSlot = null }) {
       <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface-2)] px-3 py-3 text-center">
         <p className="text-[11px] font-semibold text-[var(--color-text-dim)]">
           En tant que joueur occasionnel, c'est l'administrateur qui indique
-          votre présence pour ce match.
+          votre présence pour {event ? "cet événement" : "ce match"}.
         </p>
       </div>
     );
@@ -949,6 +954,9 @@ function shortPlayerName(name) {
 // n'importe quel autre joueur. Aucune lecture/écriture Firebase en plus.
 export function ManagePresenceModal({ sessionMatches, onClose }) {
   const { players, matches } = useAppData();
+  // Un événement n'a pas de places limitées : pas de choix « Réserve ».
+  const event = isEvent(sessionMatches[0]);
+  const statusButtons = event ? AVAILABILITY_STATUSES : ADMIN_STATUS_BUTTONS;
   const [savingId, setSavingId] = useState(null);
   const [openId, setOpenId] = useState(null);
 
@@ -1023,10 +1031,10 @@ export function ManagePresenceModal({ sessionMatches, onClose }) {
 
   const summary = [
     { key: "present", n: counts.present },
-    { key: RESERVE_STATUS, n: counts[RESERVE_STATUS] },
+    !event && { key: RESERVE_STATUS, n: counts[RESERVE_STATUS] },
     { key: "unknown", n: counts.unknown },
     { key: "absent", n: counts.absent },
-  ];
+  ].filter(Boolean);
 
   return (
     <Modal title="Gérer les présences" onClose={onClose} wide>
@@ -1113,8 +1121,8 @@ export function ManagePresenceModal({ sessionMatches, onClose }) {
                 </button>
 
                 {open && (
-                  <div className="px-2 pb-2 pt-1 grid grid-cols-5 gap-1.5 pm-fade">
-                    {ADMIN_STATUS_BUTTONS.map((s) => {
+                  <div className={cn("px-2 pb-2 pt-1 grid gap-1.5 pm-fade", event ? "grid-cols-4" : "grid-cols-5")}>
+                    {statusButtons.map((s) => {
                       const c = ADMIN_CHOICE[s];
                       const ChoiceIcon = c.icon;
                       const active = status === s;
@@ -1152,8 +1160,13 @@ export function ManagePresenceModal({ sessionMatches, onClose }) {
       </div>
 
       <p className="text-[11px] text-[var(--color-text-faint)] leading-snug pt-1">
-        <b>Réserve</b> : présent, mais volontairement laissé hors terrain même
-        s'il reste de la place. <b>Effacer</b> : le joueur devra rechoisir
+        {!event && (
+          <>
+            <b>Réserve</b> : présent, mais volontairement laissé hors terrain
+            même s'il reste de la place.{" "}
+          </>
+        )}
+        <b>Effacer</b> : le joueur devra rechoisir
         lui-même.
       </p>
     </Modal>
@@ -1196,9 +1209,11 @@ export function InvitePlayersModal({ sessionMatches, onClose }) {
   return (
     <Modal title="Convoquer un joueur occasionnel" onClose={onClose}>
       <p className="text-xs text-[var(--color-text-dim)] mb-3">
-        Un joueur convoqué peut répondre Présent / Absent / Je ne sais pas à ce
-        match uniquement, même si la convocation n'est pas encore ouverte. Il
-        apparaît « en attente » tant qu'il n'a pas répondu.
+        Un joueur convoqué peut répondre Présent / Absent / Je ne sais pas{" "}
+        {isEvent(sessionMatches[0])
+          ? "à cet événement uniquement."
+          : "à ce match uniquement, même si la convocation n'est pas encore ouverte."}{" "}
+        Il apparaît « en attente » tant qu'il n'a pas répondu.
       </p>
 
       {occasionalPlayers.length === 0 ? (

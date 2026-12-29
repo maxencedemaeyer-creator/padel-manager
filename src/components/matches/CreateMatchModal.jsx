@@ -92,16 +92,16 @@ export function CreateMatchModal({ onClose }) {
           />
         </Field>
       </div>
-      <Field label="Terrain / lieu (optionnel)">
+      <Field label="Lieu">
         <input
           className={inputClass}
           value={location}
           onChange={(e) => setLocation(e.target.value)}
-          placeholder="Ex. Terrain 2"
+          placeholder="Ex. Club VG — Terrain 2"
         />
       </Field>
       <p className="text-xs text-[var(--color-text-dim)]">
-        Un match ponctuel accueille 4 joueurs, même après sa date (utile pour
+        Le lieu est affiché directement sur la carte du match. Un match ponctuel accueille 4 joueurs, même après sa date (utile pour
         enregistrer un match déjà passé). Il n'a pas de système de paiement —
         seuls les matchs de saison sont comptabilisés dans les créances.
       </p>

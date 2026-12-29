@@ -45,6 +45,7 @@ export const ACTIVITY_TYPES = {
 export function matchLabel(match) {
   if (!match) return "match inconnu";
   const parts = [];
+  if (match.title) parts.push(`« ${match.title} »`); // événement ponctuel
   if (match.date) {
     const [y, m, d] = String(match.date).split("-");
     parts.push(d && m ? `${d}/${m}/${y}` : match.date);

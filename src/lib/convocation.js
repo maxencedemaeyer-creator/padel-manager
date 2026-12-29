@@ -21,7 +21,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { doc, updateDoc, deleteField } from "firebase/firestore";
 import { db } from "../firebase";
-import { daysUntilMatch, getMatchStart } from "./matchLogic";
+import { daysUntilMatch, getMatchStart, isEvent } from "./matchLogic";
 import { toLocalISODate } from "./utils";
 
 // "open" : convocation forcée ouverte par l'admin, quelle que soit la date.
@@ -50,6 +50,8 @@ export function isConvocationOpen(sessionMatches, now, presenceWindowDays) {
   if (override) return override === "open";
   const first = (sessionMatches || [])[0];
   if (!first) return true;
+  // Événement ponctuel : on peut répondre dès sa création, même des mois avant.
+  if (isEvent(first)) return true;
   return daysUntilMatch(first, now) <= presenceWindowDays;
 }
 

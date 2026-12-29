@@ -17,7 +17,7 @@ import { doc, getDoc, updateDoc, deleteField, runTransaction } from "firebase/fi
 import { db } from "../firebase";
 import { COURT_SLOT_DEFS } from "./constants";
 import { normalizeSide } from "./utils";
-import { getMatchStart, hasMatchScore, getMatchTiming } from "./matchLogic";
+import { getMatchStart, hasMatchScore, getMatchTiming, isEvent } from "./matchLogic";
 import { getInvitedPlayerIds } from "./convocation";
 
 export const AVAILABILITY_STATUSES = ["present", "absent", "unknown"];
@@ -124,6 +124,8 @@ export function getAvailabilityGroups(sessionMatches, players) {
   const availability = getSessionAvailability(sessionMatches);
   const invitedIds = getInvitedPlayerIds(sessionMatches);
   const placedPlayerIds = getPlacedPlayerIds(sessionMatches);
+  // Un événement n'a ni terrain ni nombre de places : jamais de réserve.
+  const noCapacity = isEvent(sessionMatches?.[0]);
   const present = [];
   const presentTitulaires = [];
   const presentReserve = [];
@@ -136,7 +138,7 @@ export function getAvailabilityGroups(sessionMatches, players) {
     if (p.isOccasional && !status && !invitedIds.has(p.id)) return;
     if (status === "present" || status === RESERVE_STATUS) {
       present.push(p);
-      if (placedPlayerIds.has(p.id)) presentTitulaires.push(p);
+      if (noCapacity || placedPlayerIds.has(p.id)) presentTitulaires.push(p);
       else presentReserve.push(p);
     } else if (status === "absent") absent.push(p);
     else pending.push(p);
@@ -187,7 +189,8 @@ function dropSelfJoinedSlot(match, playerId) {
 // existant (voir isLocked dans AvailabilityButtons). `lockHours` à 0 (ou
 // non positif) désactive complètement le gel.
 export function isPresenceFrozen(match, now, lockHours) {
-  if (!match || !(lockHours > 0)) return false;
+  // Pas de gel pour un événement : aucune place à garantir.
+  if (!match || isEvent(match) || !(lockHours > 0)) return false;
   if (getMatchTiming(match, now) !== "upcoming") return false;
   const hoursUntilStart = (getMatchStart(match).getTime() - now.getTime()) / 3600000;
   return hoursUntilStart <= lockHours;
@@ -284,7 +287,8 @@ function compareByCourtNumber(a, b) {
 //                 l'instant par quelqu'un d'autre) ;
 //   "elsewhere" — il est déjà engagé sur un autre match le même jour ;
 //   "error"     — erreur technique (voir la console) ;
-//   "invalid"   — appel sans session ou sans joueur.
+//   "invalid"   — appel sans session ou sans joueur ;
+//   "event"     — événement ponctuel : aucun terrain, rien à placer.
 //
 // L'écriture finale se fait dans une transaction Firestore : si deux joueurs
 // en réserve tentent de prendre la même place libre en même temps, un seul
@@ -293,6 +297,7 @@ function compareByCourtNumber(a, b) {
 // écraser celui d'un autre joueur.
 export async function autoPlacePresentPlayer(sessionMatches, matches, player) {
   if (!sessionMatches?.length || !player) return "invalid";
+  if (isEvent(sessionMatches[0])) return "event"; // pas de terrain à remplir
 
   const sessionDate = sessionMatches[0].date;
   const sessionIds = new Set(sessionMatches.map((m) => m.id));
