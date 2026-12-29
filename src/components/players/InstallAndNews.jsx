@@ -9,8 +9,8 @@
 //  2) « Nouveautés » — récap des dernières modifications. Elle s'affiche
 //     APRÈS la première (ou directement si le joueur a déjà installé l'app).
 //
-//  3) « Nouveau : ton calendrier iPhone » (29/12/2026) — iPhone uniquement,
-//     une seule fois, après les deux autres. Son bouton ouvre directement la
+//  3) « Nouveau : ton calendrier » (29/12/2026) — iPhone et Android (texte
+//     adapté : Google Agenda), une seule fois, après les deux autres. Son bouton ouvre directement la
 //     synchronisation (CalendarSyncCard.jsx). Note : seenFeatures.calendarSync.
 //
 // Stockage : Firebase, jamais en local — même principe que CoachIntro.jsx.
@@ -321,33 +321,39 @@ export function InstallAndNews() {
     return <CalendarSyncModal sessionToken={sessionToken} onClose={() => setCalendarStep("done")} />;
   }
 
-  if (
-    detectPlatform() === "ios" &&
-    !seen.calendarSync &&
-    calendarStep === "intro"
-  ) {
+  // iPhone ou Android (null = ordinateur : pas d'annonce).
+  const phone = detectPlatform();
+  if (phone && !seen.calendarSync && calendarStep === "intro") {
+    const ios = phone === "ios";
     const leaveIntro = (nextStep) => {
       setCalendarStep(nextStep);
       markSeen("calendarSync");
     };
     return (
       <Modal
-        title="Tes matchs dans ton iPhone 📅"
+        title={ios ? "Tes matchs dans ton iPhone 📅" : "Tes matchs dans Google Agenda 📅"}
         onClose={() => leaveIntro("done")}
         footer={
           <>
             <Button variant="secondary" onClick={() => leaveIntro("done")}>
               Plus tard
             </Button>
-            <Button onClick={() => leaveIntro("sync")}>Synchroniser</Button>
+            <Button onClick={() => leaveIntro("sync")}>
+              {ios ? "Synchroniser" : "Voir comment faire"}
+            </Button>
           </>
         }
       >
         <Badge tone="lime">✨ Nouveau</Badge>
         <p className="text-sm text-[var(--color-text)]">
-          Synchronise ton calendrier iPhone : tes matchs et les événements s'y ajoutent et se mettent
-          à jour tout seuls.
+          {ios ? "Synchronise ton calendrier iPhone" : "Synchronise ton Google Agenda"} : tes matchs
+          et les événements s'y ajoutent et se mettent à jour tout seuls.
         </p>
+        {!ios && (
+          <p className="text-sm text-[var(--color-text)]">
+            Il y a quelques étapes à suivre, une seule fois.
+          </p>
+        )}
         <p className="text-xs text-[var(--color-text-dim)]">
           Tu pourras aussi le faire plus tard : Mon profil → Mon calendrier.
         </p>
