@@ -274,8 +274,8 @@ export function buildCalendar({ matches, clubs, player, appUrl, generatedAt, now
       "PRODID:-//Padel Manager//Calendrier//FR",
       "CALSCALE:GREGORIAN",
       "METHOD:PUBLISH",
-      "NAME:Padel VG",
-      "X-WR-CALNAME:Padel VG",
+      "NAME:Padel Manager",
+      "X-WR-CALNAME:Padel Manager",
       `X-WR-TIMEZONE:${TIME_ZONE}`,
       // Fréquence de mise à jour suggérée au téléphone (il reste seul maître).
       "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
