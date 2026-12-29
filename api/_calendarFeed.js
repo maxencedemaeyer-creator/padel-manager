@@ -274,7 +274,6 @@ function sessionToVevent({ session, status, clubs, appUrl, stamp }) {
     `SUMMARY:${escapeText(summary)}`,
     ...locationLines(place),
     `DESCRIPTION:${escapeText(description.join("\n").trim())}`,
-    `URL:${appUrl}`,
     `STATUS:${pending ? "TENTATIVE" : "CONFIRMED"}`,
     // Un match à confirmer ou un simple rappel ne rend pas « occupé ».
     `TRANSP:${status === "playing" ? "OPAQUE" : "TRANSPARENT"}`,
