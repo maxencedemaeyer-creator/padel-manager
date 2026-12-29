@@ -4,7 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { useState } from "react";
 import { cn, formatDateFR, formatTimeFR, clubNameOnly, getFirstName } from "../../lib/utils";
-import { hasMatchScore, getSetDisplay, getMatchTiming, getMatchStart, isEvent, isOneOff, useNow } from "../../lib/matchLogic";
+import { hasMatchScore, getSetDisplay, getMatchTiming, getMatchStart, hasPresence, isEvent, isOneOff, useNow } from "../../lib/matchLogic";
 import { isCompositionPublished, setCompositionPublished } from "../../lib/composition";
 import {
   getConvocationOverride,
@@ -391,28 +391,39 @@ export function useAnsweredCardClass(sessionMatches) {
   const { players, connectedPlayer } = useAppData();
   const status = getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id];
   const oneOff = isOneOff(sessionMatches[0]);
+  if (!hasPresence(sessionMatches[0])) return ONE_OFF_CARD_CLASS; // simple rappel
   return cn(
     oneOff ? ONE_OFF_CARD_CLASS : ANSWERED_TINT_CLASS[status],
     ANSWERED_STRIPE_CLASS[status]
   );
 }
 
-// Étiquette + lieu, sous la date d'une carte ponctuelle : ces rendez-vous
-// peuvent avoir lieu ailleurs que les matchs de l'abonnement.
-export function OneOffInfo({ sessionMatches, className = "" }) {
+// Mini-pastille à droite de la date et de l'heure d'une carte ponctuelle :
+// toujours sur une seule ligne.
+export function OneOffPill({ match }) {
+  if (!isOneOff(match)) return null;
+  return (
+    <span className="shrink-0 whitespace-nowrap text-[8px] leading-none font-bold uppercase text-amber-900 bg-white/70 border border-amber-400/60 px-1.5 py-[3px] rounded-full">
+      {isEvent(match) ? "Événement" : "Match ponctuel"}
+    </span>
+  );
+}
+
+// Lieu d'une carte ponctuelle, sous la date : ces rendez-vous peuvent avoir
+// lieu ailleurs que les matchs de l'abonnement. `children` : pastille de
+// réponse / « N terrains » (et flèche de préparation), à droite sur la même ligne (la ligne de la date est
+// ainsi réservée à la date et à la mini-pastille).
+export function OneOffInfo({ sessionMatches, className = "", children = null }) {
   const first = sessionMatches[0];
   if (!isOneOff(first)) return null;
   const places = [...new Set(sessionMatches.map((m) => m.location).filter(Boolean))];
+  if (places.length === 0 && !children) return null;
   return (
-    <div className={cn("flex items-baseline gap-x-2 gap-y-1 flex-wrap", className)}>
-      <span className="text-[10px] font-bold uppercase tracking-wide text-amber-900 bg-white/70 border border-amber-400/60 px-2 py-0.5 rounded-full shrink-0">
-        {isEvent(first) ? "Événement" : "Match ponctuel"}
+    <div className={cn("flex items-center justify-between gap-2", className)}>
+      <span className="text-sm font-semibold text-amber-950 min-w-0 break-words">
+        {places.length > 0 && <>📍 {places.join(" · ")}</>}
       </span>
-      {places.length > 0 && (
-        <span className="text-sm font-semibold text-amber-950 min-w-0 break-words">
-          📍 {places.join(" · ")}
-        </span>
-      )}
+      {children && <div className="shrink-0">{children}</div>}
     </div>
   );
 }
@@ -447,46 +458,54 @@ export function SessionCard({ sessionMatches, now, defaultExpanded = false }) {
   // Décor festif automatique (Noël, Nouvel an) selon la date du match : dans la
   // carte, sans changer sa taille ni les couleurs de réponse.
   const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
+  const statusBadge = hasAnswered ? (
+    <span ref={setStatusSlot} className="flex items-center" />
+  ) : (
+    <Badge tone="neutral" className="!text-[10px] shrink-0">
+      {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+    </Badge>
+  );
+  const prepToggle = canPrepare && (
+    <button
+      type="button"
+      onClick={() => setPrepExpanded((v) => !v)}
+      aria-label={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
+      title={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
+      className="p-1.5 rounded-full bg-white border border-[var(--color-border)] text-[var(--color-text-dim)] hover:border-sky-300 hover:text-sky-700 active:scale-95 transition-all"
+    >
+      <Icon.Chevron
+        className={cn("w-3.5 h-3.5 transition-transform", prepExpanded && "rotate-90")}
+      />
+    </button>
+  );
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}
       <div className={cn("flex items-center justify-between gap-2", showCourts ? "mb-3" : "mb-2")}>
-        <div className="flex items-baseline gap-2 flex-wrap min-w-0">
+        <div className={cn("flex flex-wrap min-w-0", isOneOff(first) ? "items-center gap-x-1.5 gap-y-1" : "items-baseline gap-2")}>
           <p className="pm-display font-bold text-base">
             {formatDateFR(first.date)} · {formatTimeFR(first.time)}
             {festive && <FestiveEmojis theme={festive} />}
           </p>
+          <OneOffPill match={first} />
           {published && !canPrepare && (
             <span className="text-[11px] font-semibold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full shrink-0">
               Suggestion de feuille de match
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {hasAnswered ? (
-            <span ref={setStatusSlot} className="flex items-center" />
-          ) : (
-            <Badge tone="neutral" className="!text-[10px] shrink-0">
-              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
-            </Badge>
-          )}
-          {canPrepare && (
-            <button
-              type="button"
-              onClick={() => setPrepExpanded((v) => !v)}
-              aria-label={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
-              title={prepExpanded ? "Replier la préparation" : "Déplier la préparation"}
-              className="p-1.5 rounded-full bg-white border border-[var(--color-border)] text-[var(--color-text-dim)] hover:border-sky-300 hover:text-sky-700 active:scale-95 transition-all"
-            >
-              <Icon.Chevron
-                className={cn("w-3.5 h-3.5 transition-transform", prepExpanded && "rotate-90")}
-              />
-            </button>
-          )}
+        <div className="flex items-center gap-1.5 shrink-0 empty:hidden">
+          {!isOneOff(first) && statusBadge}
+          {!isOneOff(first) && prepToggle}
         </div>
       </div>
 
-      <OneOffInfo sessionMatches={sessionMatches} className="mb-3" />
+      <OneOffInfo sessionMatches={sessionMatches} className="mb-3">
+        <div className="flex items-center gap-1.5">
+          {statusBadge}
+          {prepToggle}
+        </div>
+      </OneOffInfo>
 
       {canPrepare && prepExpanded && <AdminSessionBar sessionMatches={sessionMatches} />}
 
@@ -522,25 +541,31 @@ function AvailabilityOnlyCard({ sessionMatches }) {
     getAvailabilityGroups(sessionMatches, players).availability[connectedPlayer?.id]
   );
   const festive = festiveEnabled ? getFestiveTheme(first.date) : null;
+  const statusBadge = hasAnswered ? (
+    <span ref={setStatusSlot} className="flex items-center" />
+  ) : (
+    <Badge tone="neutral" className="!text-[10px] shrink-0">
+      {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
+    </Badge>
+  );
   return (
     <Card className={cn("p-4 pm-rise", festive && "relative isolate", answeredClass)}>
       {festive && <FestiveDecor theme={festive} />}
       <div className="flex items-center justify-between gap-2 mb-3">
-        <p className="pm-display font-bold text-base">
-          {formatDateFR(first.date)} · {formatTimeFR(first.time)}
-          {festive && <FestiveEmojis theme={festive} />}
-        </p>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {hasAnswered ? (
-            <span ref={setStatusSlot} className="flex items-center" />
-          ) : (
-            <Badge tone="neutral" className="!text-[10px] shrink-0">
-              {sessionMatches.length} terrain{sessionMatches.length > 1 ? "s" : ""}
-            </Badge>
-          )}
+        <div className="flex items-center gap-x-1.5 gap-y-1 flex-wrap min-w-0">
+          <p className="pm-display font-bold text-base">
+            {formatDateFR(first.date)} · {formatTimeFR(first.time)}
+            {festive && <FestiveEmojis theme={festive} />}
+          </p>
+          <OneOffPill match={first} />
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0 empty:hidden">
+          {!isOneOff(first) && statusBadge}
         </div>
       </div>
-      <OneOffInfo sessionMatches={sessionMatches} className="mb-3" />
+      <OneOffInfo sessionMatches={sessionMatches} className="mb-3">
+        {statusBadge}
+      </OneOffInfo>
       <AvailabilityButtons
         sessionMatches={sessionMatches}
         statusSlot={hasAnswered ? statusSlot : null}

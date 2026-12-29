@@ -12,14 +12,14 @@ import { useState } from "react";
 import { addDoc, collection, deleteDoc, doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase";
 import { cn, formatDateFR, formatTimeFR, todayISO } from "../../lib/utils";
-import { EVENT_TYPE, getMatchTiming } from "../../lib/matchLogic";
+import { EVENT_TYPE, getMatchTiming, hasPresence } from "../../lib/matchLogic";
 import { getAvailabilityGroups } from "../../lib/availability";
 import { logActivity, matchLabel } from "../../lib/activityLog";
 import { useAppData } from "../../context/AppContext";
 import Icon from "../icons/Icon";
-import { Button, Card, Field, Modal, inputClass } from "../ui";
+import { Button, Card, Field, Modal, Switch, inputClass } from "../ui";
 import { AvailabilityButtons, InvitePlayersModal, ManagePresenceModal } from "./Availability";
-import { OneOffInfo, ResponsesModal, useAnsweredCardClass } from "./SessionCard";
+import { OneOffInfo, OneOffPill, ResponsesModal, useAnsweredCardClass } from "./SessionCard";
 
 const CREATE_CHOICES = [
   {
@@ -71,6 +71,7 @@ export function EventFormModal({ event = null, onClose }) {
   const [time, setTime] = useState(event?.time || "20:00");
   const [location, setLocation] = useState(event?.location || "");
   const [note, setNote] = useState(event?.note || "");
+  const [presenceEnabled, setPresenceEnabled] = useState(event ? hasPresence(event) : true);
   const [saving, setSaving] = useState(false);
 
   const canSubmit = Boolean(title.trim() && date && time);
@@ -87,6 +88,7 @@ export function EventFormModal({ event = null, onClose }) {
       time,
       location: location.trim(),
       note: note.trim(),
+      presenceEnabled,
     };
     try {
       if (event) {
@@ -172,13 +174,24 @@ export function EventFormModal({ event = null, onClose }) {
           placeholder="Ex. Chacun apporte quelque chose à boire"
         />
       </Field>
+      <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-white/85 border border-white/70">
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold">Demander les présences</p>
+          <p className="text-xs text-[var(--color-text-dim)] mt-0.5">
+            {presenceEnabled
+              ? "Chacun répond Présent / Absent / Je ne sais pas."
+              : "Simple rappel dans l'agenda : personne n'a à répondre."}
+          </p>
+        </div>
+        <Switch checked={presenceEnabled} onChange={setPresenceEnabled} disabled={saving} />
+      </div>
       {resetsAnswers && (
         <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
           ⚠️ L'événement change de date : les présences déjà données seront remises à zéro.
         </p>
       )}
       <p className="text-xs text-[var(--color-text-dim)]">
-        Toute l'équipe peut répondre dès la création. Un événement n'a ni score ni paiement : il
+        Toute l'équipe voit l'événement dès sa création. Un événement n'a ni score ni paiement : il
         n'affecte ni la comptabilité ni les statistiques.
       </p>
     </Modal>
@@ -229,15 +242,16 @@ export function EventCard({ event, now }) {
   const close = () => setModal(null);
   const session = [event];
   const cardClass = useAnsweredCardClass(session);
-  const hasAnswered = Boolean(
+  const withPresence = hasPresence(event);
+  const hasAnswered = withPresence && Boolean(
     getAvailabilityGroups(session, players).availability[connectedPlayer.id]
   );
   const started = getMatchTiming(event, now) !== "upcoming";
   // Comme pour un match : présences d'un événement passé = admin seulement.
-  const canEditPresences = perms.manageSession && (perms.editPastPresences || !started);
+  const canEditPresences = withPresence && perms.manageSession && (perms.editPastPresences || !started);
 
   const actions = [
-    { id: "responses", icon: Icon.Check, label: "Voir les réponses", show: true },
+    { id: "responses", icon: Icon.Check, label: "Voir les réponses", show: withPresence },
     { id: "presence", icon: Icon.Users, label: "Modifier une présence", show: canEditPresences },
     {
       id: "invite",
@@ -257,13 +271,8 @@ export function EventCard({ event, now }) {
 
   return (
     <Card className={cn("p-4 pm-rise", cardClass)}>
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="min-w-0">
-          <p className="pm-display font-bold text-base break-words">🎉 {event.title}</p>
-          <p className="text-sm font-semibold text-amber-950">
-            {formatDateFR(event.date)} · {formatTimeFR(event.time)}
-          </p>
-        </div>
+      <div className="flex items-start justify-between gap-2 mb-1">
+        <p className="pm-display font-bold text-base break-words min-w-0">🎉 {event.title}</p>
         <div className="flex items-center gap-1.5 shrink-0">
           {hasAnswered && <span ref={setStatusSlot} className="flex items-center" />}
           {perms.manageSession && (
@@ -279,11 +288,17 @@ export function EventCard({ event, now }) {
           )}
         </div>
       </div>
+      <div className="flex items-center gap-2 flex-wrap mb-1">
+        <p className="text-sm font-semibold text-amber-950">
+          {formatDateFR(event.date)} · {formatTimeFR(event.time)}
+        </p>
+        <OneOffPill match={event} />
+      </div>
       <OneOffInfo sessionMatches={session} className="mb-3" />
       {event.note && (
         <p className="text-xs text-amber-950 whitespace-pre-line break-words mb-3">{event.note}</p>
       )}
-      {started && !hasAnswered && !perms.editPastPresences ? (
+      {!withPresence ? null : started && !hasAnswered && !perms.editPastPresences ? (
         <p className="text-xs text-amber-950">
           L'événement a commencé : il n'est plus possible de répondre.
         </p>

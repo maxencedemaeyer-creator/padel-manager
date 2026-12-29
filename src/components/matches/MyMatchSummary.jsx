@@ -12,6 +12,7 @@ import {
   getMatchStart,
   getMatchTiming,
   groupMatchesBySession,
+  hasPresence,
   isPlayerMatchCreditor,
 } from "../../lib/matchLogic";
 import { getSessionAvailability } from "../../lib/availability";
@@ -163,7 +164,14 @@ export function MyMatchSummary({ now }) {
 
   // Prochain événement ponctuel (soirée…) auquel le joueur n'a pas répondu.
   const eventToAnswer = (events || [])
-    .filter((e) => getMatchTiming(e, now) === "upcoming" && sessionNeedsAnswer([e]))
+    .filter((e) => getMatchTiming(e, now) === "upcoming" && hasPresence(e) && sessionNeedsAnswer([e]))
+    .sort((a, b) => getMatchStart(a) - getMatchStart(b))[0];
+
+  // Événement « pour info » (sans présences) dans les 7 prochains jours.
+  const eventReminder = (events || [])
+    .filter(
+      (e) => !hasPresence(e) && getMatchTiming(e, now) === "upcoming" && daysUntilMatch(e, now) <= 7
+    )
     .sort((a, b) => getMatchStart(a) - getMatchStart(b))[0];
 
   // Deux niveaux de rappel (29/11/2026) :
@@ -350,6 +358,14 @@ export function MyMatchSummary({ now }) {
         {eventToAnswer && (
           <p className="text-sm bg-amber-400/20 border border-amber-300/30 rounded-xl px-2.5 py-1.5">
             🎉 {eventToAnswer.title} le {formatDateFR(eventToAnswer.date)} : indiquez si vous serez là !
+          </p>
+        )}
+
+        {eventReminder && (
+          <p className="text-[11px] leading-4">
+            📌 À noter : <span className="font-semibold">{eventReminder.title}</span>,{" "}
+            {formatDateFR(eventReminder.date)} à {formatTimeFR(eventReminder.time)}
+            {eventReminder.location ? ` – ${eventReminder.location}` : ""}.
           </p>
         )}
 

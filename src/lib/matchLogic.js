@@ -19,6 +19,11 @@ export const EVENT_TYPE = "Événement";
 export function isEvent(match) {
   return match?.type === EVENT_TYPE;
 }
+// Un événement créé sans système de présences (`presenceEnabled: false`) est un
+// simple rappel dans l'agenda : personne n'a à y répondre.
+export function hasPresence(match) {
+  return !(isEvent(match) && match.presenceEnabled === false);
+}
 export function isOneOff(match) {
   return match?.type === ONE_OFF_MATCH_TYPE || isEvent(match);
 }
