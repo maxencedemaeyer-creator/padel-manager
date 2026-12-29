@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Deux fenêtres affichées à l'ouverture de l'app (29/11/2026), à partir du
+// Trois fenêtres affichées à l'ouverture de l'app (29/11/2026), à partir du
 // 30/11/2026 à 6h (heure de Paris) :
 //
 //  1) « Installe Padel Manager sur ton téléphone ! » — tuto adapté au
@@ -8,6 +8,10 @@
 //     l'écran d'accueil) ni sur ordinateur.
 //  2) « Nouveautés » — récap des dernières modifications. Elle s'affiche
 //     APRÈS la première (ou directement si le joueur a déjà installé l'app).
+//
+//  3) « Nouveau : ton calendrier iPhone » (29/12/2026) — iPhone uniquement,
+//     une seule fois, après les deux autres. Son bouton ouvre directement la
+//     synchronisation (CalendarSyncCard.jsx). Note : seenFeatures.calendarSync.
 //
 // Stockage : Firebase, jamais en local — même principe que CoachIntro.jsx.
 // À la fermeture on note sur SA fiche : seenFeatures.installApp / .news20261130
@@ -20,7 +24,9 @@ import { useState, useRef, useEffect } from "react";
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../../firebase";
 import { useAppData } from "../../context/AppContext";
-import { Button, Modal } from "../ui";
+import { detectPlatform } from "../../lib/platform";
+import { Badge, Button, Modal } from "../ui";
+import { CalendarSyncModal } from "./CalendarSyncCard";
 
 // Affichage à partir de demain 6h, heure de Paris (UTC+1 en novembre).
 const SHOW_FROM = new Date("2026-11-30T06:00:00+01:00").getTime();
@@ -33,21 +39,6 @@ const PLATFORMS = [
   { id: "pixel", label: "Pixel" },
   { id: "android", label: "Autre" },
 ];
-
-// Devine le téléphone d'après le navigateur. Chrome Android masque souvent le
-// modèle : en cas de doute le joueur peut changer d'onglet à la main.
-export function detectPlatform() {
-  if (typeof navigator === "undefined") return null;
-  const ua = navigator.userAgent || "";
-  const isIOS =
-    /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (isIOS) return "ios";
-  if (!/Android/i.test(ua)) return null; // ordinateur : pas de fenêtre d'installation
-  if (/SamsungBrowser|SAMSUNG|SM-[A-Z0-9]/i.test(ua)) return "samsung";
-  if (/MiuiBrowser|XiaoMi|Xiaomi|Redmi|POCO|HyperOS|\bMI \w/i.test(ua)) return "xiaomi";
-  if (/Pixel/i.test(ua)) return "pixel";
-  return "android";
-}
 
 function isStandalone() {
   if (typeof window === "undefined") return false;
@@ -219,11 +210,13 @@ export function NewsList() {
 }
 
 export function InstallAndNews() {
-  const { connectedPlayer } = useAppData();
+  const { connectedPlayer, sessionToken } = useAppData();
   const [platform, setPlatform] = useState(() => detectPlatform());
   const [installLater, setInstallLater] = useState(false);
   const [installDone, setInstallDone] = useState(false);
   const [newsDone, setNewsDone] = useState(false);
+  // "intro" (annonce) | "sync" (fenêtre de synchronisation) | "done"
+  const [calendarStep, setCalendarStep] = useState("intro");
   const saving = useRef({});
   // Sur Android/Chrome : invite d'installation native, quand elle est dispo.
   const deferredPrompt = useRef(null);
@@ -320,6 +313,40 @@ export function InstallAndNews() {
           Voici ce qui a changé ces dernières 24 heures :
         </p>
         <NewsList />
+      </Modal>
+    );
+  }
+
+  if (calendarStep === "sync") {
+    return <CalendarSyncModal sessionToken={sessionToken} onClose={() => setCalendarStep("done")} />;
+  }
+
+  if (detectPlatform() === "ios" && !seen.calendarSync && calendarStep === "intro") {
+    const leaveIntro = (nextStep) => {
+      setCalendarStep(nextStep);
+      markSeen("calendarSync");
+    };
+    return (
+      <Modal
+        title="Tes matchs dans ton iPhone 📅"
+        onClose={() => leaveIntro("done")}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => leaveIntro("done")}>
+              Plus tard
+            </Button>
+            <Button onClick={() => leaveIntro("sync")}>Synchroniser</Button>
+          </>
+        }
+      >
+        <Badge tone="lime">✨ Nouveau</Badge>
+        <p className="text-sm text-[var(--color-text)]">
+          Synchronise ton calendrier iPhone : tes matchs et les événements s'y ajoutent et se mettent
+          à jour tout seuls.
+        </p>
+        <p className="text-xs text-[var(--color-text-dim)]">
+          Tu pourras aussi le faire plus tard : Mon profil → Mon calendrier.
+        </p>
       </Modal>
     );
   }

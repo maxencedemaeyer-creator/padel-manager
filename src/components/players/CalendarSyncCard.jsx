@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { cn } from "../../lib/utils";
 import Icon from "../icons/Icon";
 import { Button, Card, Modal, inputClass } from "../ui";
-import { detectPlatform } from "./InstallAndNews";
+import { detectPlatform } from "../../lib/platform";
 
 const B = ({ children }) => <strong className="text-[var(--color-text)]">{children}</strong>;
 
@@ -56,7 +56,7 @@ function CopyLink({ url }) {
   );
 }
 
-function CalendarSyncModal({ sessionToken, onClose }) {
+export function CalendarSyncModal({ sessionToken, onClose }) {
   const [token, setToken] = useState(null);
   const [error, setError] = useState(null);
   const platform = detectPlatform();
