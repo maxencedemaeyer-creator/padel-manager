@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 import { doc, updateDoc } from "firebase/firestore";
 import { db } from "../firebase";
+import { notifyCalendars } from "./activityLog";
 
 // Publiée uniquement si TOUS les terrains de la session sont marqués comme
 // tels (une session avec 0 match n'est jamais considérée comme publiée).
@@ -27,4 +28,5 @@ export async function setCompositionPublished(sessionMatches, published) {
       updateDoc(doc(db, "matches", m.id), { compositionPublished: published })
     )
   );
+  notifyCalendars();
 }
