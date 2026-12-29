@@ -1627,7 +1627,7 @@ export function AdminView() {
           icon={Icon.Shield}
           iconClass="bg-slate-200 text-slate-700"
           title="Gérer les clubs"
-          subtitle="Ajouter, modifier ou supprimer un club"
+          subtitle="Adresse, position et infos pratiques"
           onClick={() => setShowManageClubs(true)}
         />
         <AbonnementManagementSection

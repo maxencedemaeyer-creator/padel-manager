@@ -78,6 +78,8 @@ export function getPermissions(player) {
     deleteMatch: admin, // « Supprimer le match »
     manageTBDMatches: staff, // voir et reprogrammer tous les matchs « date inconnue »
 
+    manageClubs: staff, // fiches des clubs (adresse, infos pratiques)
+
     // ── Présences ──────────────────────────────────────────────────────
     ignorePresenceRules: admin, // sa propre présence : ni gel avant match, ni fenêtre de convocation
     editPastPresences: admin, // présences d'un match commencé ou terminé (le coach : matchs à venir seulement)
