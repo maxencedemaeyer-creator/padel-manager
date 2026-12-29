@@ -88,13 +88,18 @@ export function CalendarSyncModal({ sessionToken, onClose }) {
   return (
     <Modal title="Mes matchs dans mon calendrier 📅" onClose={onClose}>
       <p className="text-sm text-[var(--color-text)]">
-        Tes matchs et les événements s'ajoutent à ton calendrier, puis se mettent à jour tout seuls.
+        Tes matchs et les événements s'ajoutent à ton calendrier, puis se mettent à jour tout seuls. Il
+        commence aujourd'hui, et les matchs joués ensuite y restent.
       </p>
       <ul className="flex flex-col gap-1 text-sm text-[var(--color-text-dim)]">
         <li>🎾 <B>Présent</B> : le match est dans ton calendrier.</li>
         <li>❓ <B>Pas encore répondu</B> : il y est aussi, « à confirmer ».</li>
         <li>✕ <B>Absent</B> : il disparaît.</li>
       </ul>
+      <p className="text-xs text-[var(--color-text-dim)]">
+        Déjà synchronisé ? Pas besoin de recommencer. Si tu le refais, supprime d'abord l'ancien
+        calendrier « Padel Manager », sinon tes matchs apparaîtront en double.
+      </p>
       {error ? (
         <p className="text-sm font-semibold text-rose-600">{error}</p>
       ) : !token ? (
@@ -103,11 +108,16 @@ export function CalendarSyncModal({ sessionToken, onClose }) {
         <>
           <Steps
             items={[
-              <>Copie ton lien ci-dessous et envoie-le sur un <B>ordinateur</B>.</>,
-              <>Ouvre <B>calendar.google.com</B>, puis à côté de « Autres agendas » : <B>+</B> → <B>« À partir de l'URL »</B>.</>,
-              <>Colle le lien : tes matchs arrivent ensuite sur ton téléphone.</>,
+              <>Copie ton lien ci-dessous.</>,
+              <>Dans <B>Chrome</B>, ouvre <B>calendar.google.com</B>, puis menu <B>⋮</B> → <B>« Version pour ordinateur »</B>.</>,
+              <>À côté de « Autres agendas » : <B>+</B> → <B>« À partir de l'URL »</B>. Colle ton lien et valide.</>,
+              <>Tes matchs arrivent ensuite dans l'app <B>Google Agenda</B>.</>,
             ]}
           />
+          <p className="text-xs text-[var(--color-text-dim)]">
+            Ça coince sur ton téléphone ? Fais ces étapes une seule fois sur un ordinateur, avec le
+            même compte Google. Google met souvent 12 à 24 h à afficher un changement.
+          </p>
           <CopyLink url={`https://${path}`} />
         </>
       ) : (
