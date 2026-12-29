@@ -25,11 +25,9 @@ import {
   verifyCalendarToken,
   verifySessionToken,
 } from "./_firebaseAdmin.js";
-import { brusselsNow, buildCalendar, daysBefore, slimMatch } from "./_calendarFeed.js";
+import { brusselsNow, buildCalendar, slimMatch } from "./_calendarFeed.js";
 
 const CACHE_MINUTES = 20;
-// Les matchs joués restent dans le calendrier pendant ce nombre de jours.
-const PAST_DAYS = 60;
 
 async function loadClubData(db) {
   const cacheRef = db.collection("serverCache").doc("calendar");
@@ -41,9 +39,11 @@ async function loadClubData(db) {
     }
   }
 
-  const since = daysBefore(brusselsNow().slice(0, 10), PAST_DAYS);
+  // Pas de matchs passés (demande de Max) : le calendrier commence aujourd'hui,
+  // un match joué ce soir n'en sort donc que le lendemain.
+  const today = brusselsNow().slice(0, 10);
   const [matchSnap, clubSnap] = await Promise.all([
-    db.collection("matches").where("date", ">=", since).get(),
+    db.collection("matches").where("date", ">=", today).get(),
     db.collection("clubs").get(),
   ]);
   const data = {

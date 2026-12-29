@@ -51,10 +51,6 @@ function addMinutes(local, minutes) {
   return new Date(Date.parse(`${local}:00Z`) + minutes * 60000).toISOString().slice(0, 16);
 }
 
-export function daysBefore(isoDate, days) {
-  return addMinutes(`${isoDate}T00:00`, -days * 1440).slice(0, 10);
-}
-
 const icsLocal = (local) => `${local.replace(/[-:]/g, "")}00`;
 const icsUtc = (ms) => `${new Date(ms).toISOString().slice(0, 19).replace(/[-:]/g, "")}Z`;
 
