@@ -12,6 +12,7 @@ import { COURT_SLOT_DEFS } from "../../lib/constants";
 import { getCourtSlots, computeWinnerFromSets, hasMatchScore } from "../../lib/matchLogic";
 import { computeRankingUpdateForMatch, cancelRankingForMatch, UNRANK_PLAYER } from "../../lib/levelRating";
 import { addSessionResyncToBatch } from "../../lib/sessionResync";
+import { reviewUpdateFor } from "../../lib/scoreReview";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, scoreLabel } from "../../lib/activityLog";
 import Icon from "../icons/Icon";
@@ -26,7 +27,7 @@ import { PickPlayerModal } from "./PickPlayerModal";
 // score exploitable (ou s'il y en avait un avant cette correction, ou si c'est
 // un match « Pas de score » qui rapporte le bonus d'assiduité seul — v3), la
 // mise à jour du Ranking des 4 joueurs — voir src/lib/levelRating.js.
-async function applyMatchAndRanking({ match, players, matches, sets, matchType, winningTeam, teamsUnreliable }) {
+async function applyMatchAndRanking({ match, players, matches, sets, matchType, winningTeam, teamsUnreliable, by }) {
   const batch = writeBatch(db);
   const matchUpdate = { scores: sets, matchType, winningTeam, teamsUnreliable };
 
@@ -71,6 +72,17 @@ async function applyMatchAndRanking({ match, players, matches, sets, matchType, 
     matchUpdate.levelDeltas = deleteField();
   }
 
+  // Confirmation par les autres joueurs (voir lib/scoreReview.js).
+  Object.assign(
+    matchUpdate,
+    reviewUpdateFor({
+      match,
+      key: "main",
+      by,
+      before: match,
+      after: { participants: match.participants, scores: sets },
+    })
+  );
   batch.update(doc(db, "matches", match.id), matchUpdate);
 
   if (rankingResult) {
@@ -117,7 +129,7 @@ async function applyMatchAndRanking({ match, players, matches, sets, matchType, 
 }
 
 export function PostMatchModal({ match, onClose }) {
-  const { isAdmin, players, matches } = useAppData();
+  const { isAdmin, players, matches, connectedPlayer } = useAppData();
   const [pickSlot, setPickSlot] = useState(null); // { team, courtSide, participant } | null
 
   const initSet = (set) => {
@@ -192,6 +204,7 @@ export function PostMatchModal({ match, onClose }) {
     setSaving(true);
     try {
       await applyMatchAndRanking({
+        by: connectedPlayer?.id,
         match,
         players,
         matches,
@@ -220,6 +233,7 @@ export function PostMatchModal({ match, onClose }) {
     setSaving(true);
     try {
       await applyMatchAndRanking({
+        by: connectedPlayer?.id,
         match,
         players,
         matches,

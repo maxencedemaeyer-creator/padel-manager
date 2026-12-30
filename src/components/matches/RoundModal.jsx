@@ -32,6 +32,7 @@ import {
 } from "../../lib/levelRating";
 import { findDuplicateRound, getRounds } from "../../lib/rounds";
 import { addSessionResyncToBatch } from "../../lib/sessionResync";
+import { reviewKeyOf, reviewUpdateFor } from "../../lib/scoreReview";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, scoreLabel } from "../../lib/activityLog";
 import { canEditExistingScore } from "../../lib/permissions";
@@ -130,7 +131,17 @@ async function saveRoundAndRanking({
   newRounds[targetIdx] = newRound;
 
   const batch = writeBatch(db);
-  batch.update(doc(db, "matches", match.id), { rounds: newRounds });
+  batch.update(doc(db, "matches", match.id), {
+    rounds: newRounds,
+    // Confirmation par les autres joueurs (voir lib/scoreReview.js).
+    ...reviewUpdateFor({
+      match,
+      key: reviewKeyOf(newRound),
+      by: createdBy,
+      before: isEdit ? previous : null,
+      after: newRound,
+    }),
+  });
   applyPlayerUpdates(batch, rankingResult);
   // Remise en ordre de la soirée (voir src/lib/sessionResync.js).
   addSessionResyncToBatch({
@@ -166,6 +177,9 @@ export async function deleteRoundAndRanking({ match, roundIndex, players, matche
   const batch = writeBatch(db);
   batch.update(doc(db, "matches", match.id), {
     rounds: newRounds.length > 0 ? newRounds : deleteField(),
+    ...(match.scoreReviews?.[reviewKeyOf(target)]
+      ? { [`scoreReviews.${reviewKeyOf(target)}`]: deleteField() }
+      : {}),
   });
   applyPlayerUpdates(batch, rankingResult);
   // Les manches suivantes de la soirée sont recalculées dans l'ordre

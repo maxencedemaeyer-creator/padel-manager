@@ -93,7 +93,7 @@ export function expandRounds(matches) {
 // Signature d'un résultat : mêmes équipes + même score = même signature, quel
 // que soit le sens de saisie (équipes A/B inversées, joueurs droite/gauche
 // échangés). `null` s'il manque un joueur ou s'il n'y a aucun score.
-function resultSignature(participants, scores) {
+export function resultSignature(participants, scores) {
   const idsOf = (team) =>
     (participants || [])
       .filter((p) => p.team === team && p.playerId)
