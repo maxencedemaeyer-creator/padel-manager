@@ -30,7 +30,7 @@ import {
   cancelRankingForMatch,
   UNRANK_PLAYER,
 } from "../../lib/levelRating";
-import { getRounds } from "../../lib/rounds";
+import { findDuplicateRound, getRounds } from "../../lib/rounds";
 import { addSessionResyncToBatch } from "../../lib/sessionResync";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, scoreLabel } from "../../lib/activityLog";
@@ -283,6 +283,16 @@ export function RoundModal({
       courtSide: d.side,
     }));
 
+  // Avertissement doublon (30/12/2026) : mêmes équipes et même score déjà
+  // encodés dans la session. Non bloquant : deux manches identiques restent
+  // possibles, le bouton devient « Enregistrer quand même ».
+  const duplicate = findDuplicateRound({
+    sessionMatches: sessionMatches || [match],
+    participants: buildParticipants(),
+    scores: sets,
+    ignoreId: isEdit ? `${match.id}#r${roundIndex}` : null,
+  });
+
   // Un joueur ne peut qu'encoder le score d'une manche qui n'en a pas encore.
   const playerBlocked = scoreOnly && !canEditExistingScore(perms, match) && hasMatchScore(existing || {});
   const save = async (matchType, scoreSets) => {
@@ -341,7 +351,7 @@ export function RoundModal({
             onClick={() => save("Officiel", sets)}
             disabled={saving || !allFilled || noExploitableData || playerBlocked}
           >
-            {saving ? "Enregistrement..." : "Enregistrer"}
+            {saving ? "Enregistrement..." : duplicate && !playerBlocked ? "Enregistrer quand même" : "Enregistrer"}
           </Button>
         </>
       }
@@ -463,6 +473,16 @@ export function RoundModal({
       {anySuspicious && (
         <p className="text-[var(--color-danger)] text-[11px] font-semibold mb-2">
           ⚠️ Un score de set dépasse généralement 7 jeux — vérifiez la saisie.
+        </p>
+      )}
+      {duplicate && !saving && (
+        <p
+          role="alert"
+          className="p-3 mb-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold"
+        >
+          ⚠️ Ce résultat est déjà encodé pour cette session (
+          {duplicate.isExtraRound ? "manche supplémentaire" : "manche principale"}) : mêmes équipes,
+          même score. Ne l'enregistrez que si vous avez vraiment joué deux manches identiques.
         </p>
       )}
       {!allFilled && (

@@ -89,3 +89,44 @@ export function expandRounds(matches) {
   });
   return out;
 }
+
+// Signature d'un résultat : mêmes équipes + même score = même signature, quel
+// que soit le sens de saisie (équipes A/B inversées, joueurs droite/gauche
+// échangés). `null` s'il manque un joueur ou s'il n'y a aucun score.
+function resultSignature(participants, scores) {
+  const idsOf = (team) =>
+    (participants || [])
+      .filter((p) => p.team === team && p.playerId)
+      .map((p) => p.playerId)
+      .sort()
+      .join("+");
+  const a = idsOf("A");
+  const b = idsOf("B");
+  if (!a || !b) return null;
+  const sets = ["set1", "set2", "set3"]
+    .map((k) => {
+      const set = scores?.[k];
+      // Ancien format : "6-4" au lieu de { a, b }.
+      const [x, y] = typeof set === "string" ? set.split("-") : [set?.a, set?.b];
+      const filled = [x, y].every((v) => v != null && String(v).trim() !== "");
+      return filled ? [Number(x), Number(y)] : null;
+    })
+    .filter(Boolean);
+  if (sets.length === 0) return null;
+  return a < b
+    ? `${a}|${b}|${sets.map(([x, y]) => `${x}-${y}`).join(" ")}`
+    : `${b}|${a}|${sets.map(([x, y]) => `${y}-${x}`).join(" ")}`;
+}
+
+// Cherche dans la session (tous terrains, manches principales et
+// supplémentaires) une manche avec les mêmes équipes et le même score.
+// `ignoreId` : identifiant de la manche en cours de modification.
+export function findDuplicateRound({ sessionMatches, participants, scores, ignoreId = null }) {
+  const signature = resultSignature(participants, scores);
+  if (!signature) return null;
+  return (
+    expandRounds(sessionMatches).find(
+      (r) => r.id !== ignoreId && resultSignature(r.participants, r.scores) === signature
+    ) || null
+  );
+}
