@@ -19,6 +19,7 @@ import { cn } from "../../lib/utils";
 import { computeWinnerFromSets, hasMatchScore } from "../../lib/matchLogic";
 import { computeRankingUpdateForMatch, cancelRankingForMatch, UNRANK_PLAYER } from "../../lib/levelRating";
 import { addSessionResyncToBatch } from "../../lib/sessionResync";
+import { reviewUpdateFor } from "../../lib/scoreReview";
 import { useAppData } from "../../context/AppContext";
 import { logActivity, matchLabel, scoreLabel } from "../../lib/activityLog";
 import { canEditExistingScore } from "../../lib/permissions";
@@ -33,7 +34,7 @@ import { Modal, Button } from "../ui";
 // de 2 joueurs identifiables (cas qui ne devrait jamais arriver en usage
 // réel, voir §5 de la spec), `computeRankingUpdateForMatch` renvoie `null`
 // et seul le score est enregistré, sans bloquer l'enregistrement.
-async function applyMatchAndRanking({ match, players, matches, sets, matchType, winningTeam, teamsUnreliable }) {
+async function applyMatchAndRanking({ match, players, matches, sets, matchType, winningTeam, teamsUnreliable, by }) {
   const batch = writeBatch(db);
   const matchUpdate = { scores: sets, matchType, winningTeam, teamsUnreliable };
 
@@ -78,6 +79,17 @@ async function applyMatchAndRanking({ match, players, matches, sets, matchType, 
     matchUpdate.levelDeltas = deleteField();
   }
 
+  // Confirmation par les autres joueurs (voir lib/scoreReview.js).
+  Object.assign(
+    matchUpdate,
+    reviewUpdateFor({
+      match,
+      key: "main",
+      by,
+      before: match,
+      after: { participants: match.participants, scores: sets },
+    })
+  );
   batch.update(doc(db, "matches", match.id), matchUpdate);
 
   if (rankingResult) {
@@ -124,7 +136,7 @@ async function applyMatchAndRanking({ match, players, matches, sets, matchType, 
 }
 
 export function EndMatchModal({ match, onClose }) {
-  const { players, matches, perms } = useAppData();
+  const { players, matches, perms, connectedPlayer } = useAppData();
   // Un joueur (non-admin) ne peut qu'ENCODER un score quand il n'y en a pas
   // encore ; dès qu'un score existe, seul l'admin peut le modifier.
   const playerBlocked = !canEditExistingScore(perms, match) && hasMatchScore(match);
@@ -174,6 +186,7 @@ export function EndMatchModal({ match, onClose }) {
     setSaving(true);
     try {
       await applyMatchAndRanking({
+        by: connectedPlayer?.id,
         match,
         players,
         matches,
@@ -198,6 +211,7 @@ export function EndMatchModal({ match, onClose }) {
     setSaving(true);
     try {
       await applyMatchAndRanking({
+        by: connectedPlayer?.id,
         match,
         players,
         matches,

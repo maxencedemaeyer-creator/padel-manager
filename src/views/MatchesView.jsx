@@ -20,6 +20,7 @@ import { EmptyState } from "../components/ui";
 import { isCompositionPublished } from "../lib/composition";
 import { MyMatchSummary } from "../components/matches/MyMatchSummary";
 import { SessionCard, LastMatchCard, AvailabilitySessionCard } from "../components/matches/SessionCard";
+import { ScoreReviewCard } from "../components/matches/ScoreReviewCard";
 import { CourtPanel } from "../components/matches/CourtPanel";
 import { CreateMatchModal } from "../components/matches/CreateMatchModal";
 import { CreateChoiceModal, EventCard, EventFormModal } from "../components/matches/EventCard";
@@ -188,6 +189,7 @@ export function MatchesView() {
   return (
     <div className="px-4 pt-4 pb-28 relative min-h-[70vh]">
       <MyMatchSummary now={now} />
+      <ScoreReviewCard matches={matches} now={now} />
 
       {lastGroup.length > 0 && (
         <div className="mb-6">
