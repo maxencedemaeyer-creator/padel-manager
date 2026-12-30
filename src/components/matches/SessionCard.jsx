@@ -1018,15 +1018,16 @@ export function MatchResultBlock({
   const folded = collapsible && !open;
   const first = sessionMatches[0];
   // Ajout d'une manche (bouton « + » rond en haut à droite, un seul par bloc,
-  // toujours visible) : ouvert à tous les joueurs de la session (ayant joué sur
+  // visible quand le bloc est déplié) : ouvert à tous les joueurs de la session (ayant joué sur
   // l'un des terrains) et à l'admin ; la fenêtre propose tous les terrains de
-  // la session.
+  // la session. Masqué quand le bloc est replié (30/12/2026) : sans voir les
+  // scores déjà encodés, on risquait d'ajouter la même manche une 2e fois.
   const canAddRound =
     perms.addRoundAnySession ||
     sessionMatches.some((m) =>
       (m.participants || []).some((p) => p.playerId === connectedPlayer?.id)
     );
-  const addRoundCourts = canAddRound ? sessionMatches : [];
+  const addRoundCourts = canAddRound && !folded ? sessionMatches : [];
   // Nombre de manches de la session = le plus grand nombre de manches d'un terrain
   // (le match de base compte pour la manche 1).
   const totalRounds = 1 + Math.max(0, ...sessionMatches.map((m) => getRounds(m).length));
@@ -1056,10 +1057,10 @@ export function MatchResultBlock({
             title="Ajouter une manche"
             className={cn(
               "ml-auto shrink-0 rounded-full border border-amber-300 bg-white text-amber-700 hover:bg-amber-50 active:scale-95 transition-all flex items-center justify-center",
-              compact || folded ? "w-6 h-6" : "w-8 h-8"
+              compact ? "w-6 h-6" : "w-8 h-8"
             )}
           >
-            <Icon.Plus className={compact || folded ? "w-3.5 h-3.5" : "w-4 h-4"} />
+            <Icon.Plus className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
           </button>
         )}
         {collapsible && (
